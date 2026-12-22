@@ -159,7 +159,7 @@ function renderHome(quiet){
     <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}</div></div>
     <h1><span style="--i:0">So‘zlarni</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
     <p>Destination B1 kitobi bo‘yicha ${ORDER.length} ta unit, ${WORDS.length} ta so‘z va ibora, har bir unitga dars hamda ${Object.keys(ITEMS).length} ta mashq savoli. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
-    <div class="cta"><a class="btn signal glow" href="#unit-${next}">${total||all.n?"Davom etish":"Boshlash"}: Unit ${next}</a><button class="btn ghost" data-a="quick" data-m="exam">Imtihon topshirish</button></div>
+    <div class="cta">${total||all.n?`<a class="btn signal glow" href="#unit-${next}/${next===S.last?S.mode:"card"}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: 2 daqiqalik test</button>'}<button class="btn ghost" data-a="quick" data-m="exam">Imtihon topshirish</button></div>
     <nav class="route" aria-label="Unitlar yo‘li">${ORDER.map((u,i)=>{const p=pct(WORDS.filter(w=>w.u===u));return `<a class="stop ${p===100?"full":""} ${u===next?"now":""}" style="--i:${i}" href="#unit-${u}" aria-label="Unit ${u}, ${Math.round(p)}% yodlangan"><i style="--p:${p}"></i>${u}</a>`}).join("")}</nav>
   </div></header>
   <main class="in">
@@ -177,7 +177,7 @@ function renderHome(quiet){
     </section>
     <input class="search" type="search" id="all-q" placeholder="Istalgan so‘zni qidiring…" aria-label="So‘z qidirish">
     <div id="found"></div>
-    <h2 class="h">Unitlar</h2>
+    <div><h2 class="h">Unitlar</h2><p class="hint">Raqamlar kitobdagi unitlarga mos. Kitobda har uchinchi unit lug‘at haqida, qolganlari grammatika, shuning uchun bu yerda 3, 6, 9 … 42.</p></div>
     <div class="grid">${ORDER.map(card).join("")}
       <a class="ucard mix u tilt" style="--h:222;--i:14" href="#unit-all"><span class="top">${icon("all")}</span><h3>Aralash takrorlash</h3><span class="uzn">Barcha unitlardan tasodifiy</span><span class="prog"><span class="meter"><i style="width:${pct(WORDS)}%"></i></span>${total}/${WORDS.length}</span></a></div>
     <div class="foot"><span id="sync">${sync.text()}</span><button class="link" data-a="reset">Natijani o‘chirish</button></div>
@@ -187,7 +187,7 @@ function renderHome(quiet){
   $("all-q").oninput=e=>{const q=e.target.value.trim().toLowerCase();
     if(q.length<2){$("found").innerHTML="";return}
     const hits=WORDS.filter(w=>(w.en+" "+w.uz).toLowerCase().includes(q)).sort((a,b)=>b.en.toLowerCase().startsWith(q)-a.en.toLowerCase().startsWith(q));
-    $("found").innerHTML=hits.length?`<div class="list">${hits.slice(0,30).map(w=>`<div class="row u" style="--h:${hue(w.u)}"><span class="en">${w.en}</span><span>${w.uz}</span><a class="gl" href="#unit-${w.u}" data-a="goto" data-w="${w.en}">Unit ${w.u}</a></div>`).join("")}</div>${hits.length>30?`<p class="hint">Yana ${hits.length-30} ta natija bor. Aniqroq yozing.</p>`:""}`:"<p>Bunday so‘z topilmadi.</p>"};
+    $("found").innerHTML=hits.length?`<div class="list">${hits.slice(0,30).map(w=>`<div class="row u" style="--h:${hue(w.u)}"><span class="en">${w.en}</span><span>${w.uz}</span><a class="gl" href="#unit-${w.u}/list" data-a="goto" data-w="${w.en}">Unit ${w.u}</a></div>`).join("")}</div>${hits.length>30?`<p class="hint">Yana ${hits.length-30} ta natija bor. Aniqroq yozing.</p>`:""}`:"<p>Bunday so‘z topilmadi.</p>"};
 }
 
 /* ---------- unit sahifasi ---------- */
@@ -285,7 +285,7 @@ function options(){const w=quiz.items[quiz.i];if(!w)return;
   for(const x of shuffle(pool().filter(x=>x.c===w.c)).concat(shuffle(WORDS.filter(x=>x.c===w.c)))){if(out.length===4)break;if(!seen.has(back(x))&&front(x)!==front(w)){seen.add(back(x));out.push(x)}}
   quiz.opts=shuffle(out)}
 function result(r,again){const n=r.items.length,p=100*r.score/n;
-  return `<div class="panel pop"><div class="score">${ring(p,`${r.score}/${n}`,p>=80?"great":"")}</div><h2>${p===100?"Mukammal!":p>=80?"Zo‘r natija":p>=50?"Yaxshi, yana biroz":"Takrorlash kerak"}</h2>${r.wrong.length?`<p class="hint">Qayta ko‘rib chiqing:</p>${r.wrong.map(w=>`<p><b>${w.en}</b>: ${w.uz}</p>`).join("")}`:""}<button class="btn signal" data-a="${again}">Yana 10 ta</button></div>`}
+  return `<div class="panel pop"><div class="score">${ring(p,`${r.score}/${n}`,p>=80?"great":"")}</div><h2>${p===100?"Mukammal!":p>=80?"Zo‘r natija":p>=50?"Yaxshi, yana biroz":"Takrorlash kerak"}</h2>${unit!=="all"?'<button class="btn" data-a="mode" data-m="learn">Darsda tushuntirishini o‘qish</button>':""}${r.wrong.length?`<p class="hint">Qayta ko‘rib chiqing:</p>${r.wrong.map(w=>`<p><b>${w.en}</b>: ${w.uz}</p>`).join("")}`:""}<button class="btn signal" data-a="${again}">Yana 10 ta</button></div>`}
 function celebrate(r){if(r.done)return;r.done=true;if(r.score/r.items.length>=.8){FX.confetti();FX.sfx.win()}}
 function renderTest(){
   if(!quiz)newTest();
@@ -386,6 +386,17 @@ function answer(ok){const w=typ.items[typ.i];typ.state=ok?"ok":"no";
   record(w.u,w.c,ok,"w:"+w.id,why&&why[0]);renderView();hit($("wi"),ok);if(ok)timer=setTimeout(writeNext,950)}
 function writeNext(){typ.i++;typ.state=null;typ.val="";renderView()}
 
+/* ---------- yarim qolgan mashqlar ---------- */
+const DKEY="organ-drafts-v1";
+const drafts=()=>{try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return{}}};
+function putDraft(k,v){const d=drafts();if(v)d[k]=v;else if(k in d)delete d[k];else return;try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}}
+const draftKey=()=>X.kind==="weak"?"weak":unit+"/"+X.route;
+function saveDraft(){if(!X||X.checked||X.retry)return;
+  putDraft(draftKey(),X.val.some(v=>v.trim())?{ids:X.items.map(it=>it.id),val:X.val,order:X.order,ms:Date.now()-X.t0}:null)}
+function openDraft(){const d=drafts()[draftKey()];if(!d||!d.ids||!d.ids.length)return;
+  const items=d.ids.map(itemOf);if(items.some(x=>!x)||d.val.length!==items.length)return;
+  X.items=items;X.val=d.val;X.order=d.order;X.t0=Date.now()-d.ms;X.restored=true}
+
 /* ---------- mashqlar ---------- */
 function startEx(kind){
   const units=unit==="all"?ORDER:[unit];
@@ -393,7 +404,7 @@ function startEx(kind){
   let items,title,note="";
   if(kind==="exam"){items=EXT.flatMap(([k])=>shuffle(from(k).slice()).slice(0,5));title="Imtihon";note="25 ta savol. Maslahat yo‘q, vaqt hisoblanadi."}
   else{const e=EXT.find(x=>x[0]===kind);items=unit==="all"?shuffle(from(kind).slice()).slice(0,12):from(kind).slice();title=e[2]+". "+e[3];note=e[4]}
-  session(items,title,note,kind);
+  session(items,title,note,kind);X.route=kind;openDraft();
 }
 function session(items,title,note,kind){
   X={items,title,note,kind,t0:Date.now(),checked:false,val:items.map(()=>""),order:items.map(()=>Math.random()<.5),armed:false};
@@ -401,10 +412,10 @@ function session(items,title,note,kind){
 function renderEx(){
   const view=$("view");
   if(!X){
-    const units=unit==="all"?ORDER:[unit];
+    const units=unit==="all"?ORDER:[unit],dr=drafts();
     view.innerHTML=`<p class="hint">Kitobdagi kabi topshiriqlar. Hammasini bajaring, keyin “Tekshirish” tugmasini bosing.</p><div class="exmenu">${EXT.map(([k,,L,name,desc],i)=>{
       const best=unit==="all"?null:S.best["x"+unit+k],n=unit==="all"?12:units.reduce((s,u)=>s+BANK[u][k].length,0);
-      return `<button class="excard tilt" style="--i:${i}" data-a="start" data-k="${k}"><span class="letter">${L}</span><span class="what"><b>${name}</b><small>${desc}</small></span><span class="exbest ${best>=80?"great":""}">${best!=null?best+"%":n+" ta"}</span></button>`}).join("")}
+      return `<button class="excard tilt" style="--i:${i}" data-a="start" data-k="${k}"><span class="letter">${L}</span><span class="what"><b>${name}</b><small>${desc}</small></span><span class="exbest ${best>=80?"great":""}">${dr[unit+"/"+k]?"Davom etish":best!=null?best+"%":n+" ta"}</span></button>`}).join("")}
       <button class="excard exam tilt" style="--i:5" data-a="start" data-k="exam"><span class="letter">★</span><span class="what"><b>Imtihon</b><small>Beshala turdan 25 ta aralash savol, vaqt bilan</small></span><span class="exbest">${unit!=="all"&&S.best["x"+unit+"exam"]!=null?S.best["x"+unit+"exam"]+"%":"25 ta"}</span></button></div>`;
     return}
   sheet(view);
@@ -412,7 +423,7 @@ function renderEx(){
 function sheet(view){
   const mixed=["exam","weak","mix"].includes(X.kind);
   view.innerHTML=`<div class="exhead">${X.kind==="weak"?'<a class="link" href="#tahlil">← Tahlil</a>':'<button class="link" data-a="exmenu">← Mashqlar ro‘yxati</button>'}<span id="xtime" class="time"></span></div>
-  <div><h2 class="extitle">${X.title}</h2><p class="hint">${X.note}</p></div>
+  <div><h2 class="extitle">${X.title}</h2><p class="hint">${X.note}</p>${X.restored&&!X.checked?'<p class="hint">Yarim qolgan joyidan davom etyapsiz. <button class="link" data-a="redoex">Boshidan boshlash</button></p>':""}</div>
   <div id="xsum"></div>
   <ol class="sheet">${X.items.map((it,i)=>row(it,i,mixed)).join("")}</ol>
   <div class="bar"><span id="xn"></span><span class="meter"><i id="xm"></i></span><button class="btn signal" data-a="check" id="xc">Tekshirish</button></div>`;
@@ -440,6 +451,7 @@ function row(it,i,mixed){
     <div class="fbk"></div></div></li>`;
 }
 function counter(){
+  saveDraft();
   const n=X.val.filter(v=>v.trim()).length;
   if($("xn")){$("xn").textContent=n+" / "+X.items.length;$("xm").style.width=100*n/X.items.length+"%";if(!X.checked&&!X.armed)$("xc").textContent="Tekshirish"}
 }
@@ -447,6 +459,7 @@ function check(){
   const blank=X.val.filter(v=>!v.trim()).length;
   if(blank===X.items.length){toast("Avval kamida bitta javob yozing");return}
   if(blank&&!X.armed){X.armed=true;$("xc").textContent=blank+" ta bo‘sh. Baribir tekshirish";return}
+  if(!X.retry)putDraft(draftKey(),null);
   X.checked=true;X.ms=Date.now()-X.t0;clearInterval(clock);
   X.res=X.items.map((it,i)=>{const raw=X.val[i],ok=correct(it,raw),why=ok?null:diagnose(it,raw);
     record(it.u,it.k==="w"?it.word.c:it.k,ok,it.id,why&&why[0]);return{ok,why}});
@@ -558,7 +571,7 @@ function renderWeak(){
   const items=shuffle(missList().slice(0,15).map(([id])=>itemOf(id)));
   app.innerHTML=sub("Xatolar ustida ishlash","Ilgari adashgan savollaringiz. Ikki marta to‘g‘ri topsangiz, ro‘yxatdan chiqadi")+`<main class="in u" style="--h:262"><section id="view"></section></main>`;
   if(!items.length){$("view").innerHTML=`<div class="panel pop"><h2>Xato qolmagan</h2><p>Mashq yoki test bajaring. Adashgan savollaringiz shu yerga tushadi.</p><a class="btn signal" href="#unit-${S.last}">Unit ${S.last} ga o‘tish</a></div>`;return}
-  session(items,items.length+" ta savol","Har birini diqqat bilan yeching.","weak");sheet($("view"));
+  session(items,items.length+" ta savol","Har birini diqqat bilan yeching.","weak");openDraft();X.title=X.items.length+" ta savol";sheet($("view"));
 }
 
 /* ---------- darslar ---------- */
@@ -582,7 +595,7 @@ const mistakes=t=>`<div class="errs">${t.split("\n").map(l=>{const [bad,ok,why]=
 const section=([id,title,lead,html,k])=>`<section class="sec" id="sec-${id}"><h2>${title}</h2>${lead?`<p class="lead">${lead}</p>`:""}${html}${k?drillBtn(k):""}</section>`;
 let tocIO=null,jumpTo=null;
 function learnPage(view,intro,secs,end){
-  view.innerHTML=`<div class="learn"><nav class="toc" aria-label="Dars bo‘limlari">${secs.map((s,i)=>`<button data-a="jump" data-k="${s[0]}" ${i?"":'aria-current="true"'}>${s[5]||s[1]}</button>`).join("")}</nav><div class="secs"><p class="intro">${intro}</p>${secs.map(section).join("")}${end}</div></div>`;
+  view.innerHTML=`<div class="learn"><nav class="toc" aria-label="Dars bo‘limlari">${secs.map((s,i)=>`<button data-a="jump" data-k="${s[0]}" ${i?"":'aria-current="true"'}>${s[5]||s[1]}</button>`).join("")}</nav><div class="secs"><div class="introbox"><p class="intro">${intro}</p>${unit==="all"?"":`<p class="lead">Dars uzun, bo‘lib-bo‘lib o‘qisangiz bo‘ladi. Vaqtingiz kammi? <button class="link" data-a="mode" data-m="card">10 ta kartochkadan boshlang</button></p>`}</div>${secs.map(section).join("")}${end}</div></div>`;
   const toc=view.querySelector(".toc");
   tocIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
     toc.querySelectorAll("button").forEach(b=>{if("sec-"+b.dataset.k===e.target.id){b.setAttribute("aria-current","true");if(toc.scrollWidth>toc.clientWidth)toc.scrollLeft=b.offsetLeft-toc.clientWidth/2+b.clientWidth/2}else b.removeAttribute("aria-current")})}),{rootMargin:"-20% 0px -70% 0px"});
@@ -630,23 +643,39 @@ function renderGuide(view){
 const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
   clearTimeout(timer);clearInterval(clock);flying=false;
-  const h=location.hash,m=h.match(/^#unit-(\d+|all)$/),u=m?(m[1]==="all"?"all":+m[1]):null;
+  const h=location.hash,r=parse(),soft=same(r);
+  if(r&&!r.mode){r.mode=r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
+  if(soft){window.scrollTo(0,0);applyMode(r);renderView();return}
   if(stopSky){stopSky();stopSky=null}
-  if(u!==null&&(u==="all"||UNITS[u])){
-    unit=u;page="unit";cat="all";find="";if(u!=="all"){S.last=u;lastUnit=u}
-    reset();
-    if(!pending&&u!=="all"&&!S.read[u])S.mode="learn";
-    if(pending){if(pending.find!=null){S.mode="list";find=pending.find}else{S.mode=pending.mode;if(pending.kind)startEx(pending.kind)}pending=null}
-    local();renderUnit();
+  if(r){
+    const u=r.u;
+    unit=u;page="unit";cat=pending&&pending.cat||"all";find=pending&&pending.find||"";pending=null;if(u!=="all"){S.last=u;lastUnit=u}
+    reset();applyMode(r);renderUnit();
   }else{
+    pending=null;
     unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":"home";
     if(page==="stats")renderStats();else if(page==="weak")renderWeak();else{renderHome();
       const ico=app.querySelector(`.ucard[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   window.scrollTo(0,0);
 }
+const MODES=["learn","card","ex","test","write","match","list"];
+function parse(){const m=location.hash.match(/^#unit-(\d+|all)(?:\/([a-z]+))?(?:\/([a-z]+))?$/);if(!m)return null;
+  const u=m[1]==="all"?"all":+m[1];if(u!=="all"&&!UNITS[u])return null;
+  const mode=MODES.includes(m[2])?m[2]:null;
+  return{u,mode,kind:mode==="ex"&&(SKILL[m[3]]||m[3]==="exam")?m[3]:null}}
+const same=r=>!!r&&page==="unit"&&unit===r.u&&!pending;
+function applyMode(r){
+  S.mode=r.mode;local();
+  if(S.mode==="card"&&!queue.length)newBatch();
+  if(typ&&typ.state){typ.i++;typ.state=null;typ.val=""}
+  if(quiz&&quiz.picked!==null){quiz.i++;quiz.picked=null;options()}
+  if(M&&M.done.size<M.pairs.length)M=null;
+  if(S.mode==="ex"){if(!r.kind)X=null;else if(!X||X.route!==r.kind)startEx(r.kind)}
+}
+const at=(mode,kind)=>go("#unit-"+unit+"/"+mode+(kind?"/"+kind:""));
 function navigate(){
-  if(document.startViewTransition&&!FX.reduce){const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
+  if(!same(parse())&&document.startViewTransition&&!FX.reduce){const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
   else route();
 }
 function go(target,opts){pending=opts||null;if(location.hash===target)navigate();else location.hash=target}
@@ -662,7 +691,8 @@ app.addEventListener("click",e=>{
   else if(a==="row-say")speak(b.dataset.w);
   else if(a==="batch"){newBatch();renderView()}
   else if(a==="redo"){pool().forEach(w=>unknow(K(w)));save();reset();renderView()}
-  else if(a==="mode"){S.mode=b.dataset.m;local();if(S.mode==="card"&&!queue.length)newBatch();if(typ&&typ.state){typ.i++;typ.state=null;typ.val=""}if(quiz&&quiz.picked!==null){quiz.i++;quiz.picked=null;options()}if(M&&M.done.size<M.pairs.length)M=null;renderView()}
+  else if(a==="mode")at(b.dataset.m);
+  else if(a==="first")go("#unit-3/test",{cat:"t"});
   else if(a==="cat"){cat=b.dataset.c;quiz=typ=M=null;newBatch();renderView()}
   else if(a==="dir"){S.dir=S.dir==="en"?"uz":"en";local();quiz=typ=M=null;newBatch();renderView()}
   else if(a==="pick")pickTest(b);
@@ -673,28 +703,28 @@ app.addEventListener("click",e=>{
   else if(a==="rewrite"){typ=null;renderView()}
   else if(a==="reveal")b.classList.toggle("show");
   else if(a==="goto")pending={find:b.dataset.w};
-  else if(a==="start"){startEx(b.dataset.k);renderView();window.scrollTo(0,0)}
-  else if(a==="exmenu"){X=null;renderView()}
+  else if(a==="start")at("ex",b.dataset.k);
+  else if(a==="exmenu")at("ex");
   else if(a==="opt"){const i=+b.dataset.i,it=X.items[i],f=it.opts[+b.dataset.o][0];if(X.checked)return;X.val[i]=f;X.armed=false;FX.sfx.tap();
     b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
     const pre=it.text.split("_")[0].trim(),sl=$("sl"+i);sl.textContent=/^[“"]?$/.test(pre)?f[0].toUpperCase()+f.slice(1):f;sl.classList.remove("drop");void sl.offsetWidth;sl.classList.add("drop");counter()}
   else if(a==="hint"){const it=X.items[+b.dataset.i];const m=it.k==="wf"?(family(it.u,it.base).find(x=>x[0].replace("(ination)","")===it.ans[0])||[])[1]:look(it.k,it.u,it.key);
     b.textContent=it.k==="wf"?`${POS[it.pos]} kerak. Ma’nosi: ${m||"?"}`:`Ma’nosi: ${m||"?"}`;b.classList.add("shown")}
   else if(a==="check")check();
-  else if(a==="fix"){const bad=X.items.filter((_,i)=>!X.res[i].ok),kind=X.kind;session(bad,"Xatolarni qayta ishlash","Faqat adashgan savollaringiz.",kind==="exam"?"mix":kind);X.retry=true;sheetNow()}
-  else if(a==="redoex"){session(X.items,X.title,X.note,X.kind);sheetNow()}
+  else if(a==="fix"){const bad=X.items.filter((_,i)=>!X.res[i].ok),kind=X.kind,way=X.route;session(bad,"Xatolarni qayta ishlash","Faqat adashgan savollaringiz.",kind==="exam"?"mix":kind);X.retry=true;X.route=way;sheetNow()}
+  else if(a==="redoex"){const again=X.retry,way=X.route;if(!again)putDraft(draftKey(),null);session(X.items,X.title,X.note,X.kind);X.retry=again;X.route=way;sheetNow()}
   else if(a==="m")pickMatch(b);
   else if(a==="rematch"){M=null;renderView()}
-  else if(a==="lex"){S.mode="ex";local();startEx(b.dataset.k);renderView();window.scrollTo(0,0)}
-  else if(a==="lesson"){S.mode="learn";local();jumpTo=b.dataset.k;renderView()}
+  else if(a==="lex"){if(X&&X.checked)X=null;at("ex",b.dataset.k)}
+  else if(a==="lesson"){jumpTo=b.dataset.k;at("learn")}
   else if(a==="jump")jump(b.dataset.k);
   else if(a==="sttr"){const t=$("stuz");t.hidden=!t.hidden;b.setAttribute("aria-expanded",!t.hidden);b.textContent=t.hidden?"Tarjimasini ko‘rsatish":"Tarjimasini yashirish"}
-  else if(a==="learned"){if(!S.read[unit]){S.read[unit]=Date.now();save();FX.confetti();FX.sfx.win();toast("Unit "+unit+" darsi o‘qildi")}S.mode="ex";X=null;local();renderView();window.scrollTo(0,0)}
-  else if(a==="quick"){const mode=b.dataset.m;S.mode=mode==="match"||mode==="learn"?mode:"ex";const target=mode==="match"||mode==="exam"?"#unit-all":"#unit-"+S.last;go(target,{mode:S.mode,kind:mode==="exam"?"exam":null})}
-  else if(a==="drill")go("#unit-"+b.dataset.u,{mode:"ex",kind:b.dataset.k});
+  else if(a==="learned"){if(!S.read[unit]){S.read[unit]=Date.now();save();FX.confetti();FX.sfx.win();toast("Unit "+unit+" darsi o‘qildi")}at("ex")}
+  else if(a==="quick"){const mode=b.dataset.m;go(mode==="match"?"#unit-all/match":mode==="exam"?"#unit-all/ex/exam":"#unit-"+S.last+"/"+mode)}
+  else if(a==="drill")go("#unit-"+b.dataset.u+"/ex/"+b.dataset.k);
   else if(a==="sound"){S.sound=!S.sound;local();FX.sound(S.sound);b.innerHTML=S.sound?SND:MUTE;b.setAttribute("aria-label",S.sound?"Ovozni o‘chirish":"Ovozni yoqish");if(S.sound)FX.sfx.right()}
   else if(a==="reset"){
-    if(armed){clearTimeout(armed);armed=null;Object.assign(S,EMPTY(),{resetAt:Date.now()});save();sync.flush();navigate();toast("Natija o‘chirildi")}
+    if(armed){clearTimeout(armed);armed=null;Object.assign(S,EMPTY(),{resetAt:Date.now()});try{localStorage.removeItem(DKEY)}catch(e){}save();sync.flush();navigate();toast("Natija o‘chirildi")}
     else{b.textContent="O‘chirish uchun yana bir marta bosing";armed=setTimeout(()=>{armed=null;b.textContent="Natijani o‘chirish"},3000)}}
 });
 function sheetNow(){sheet($("view"));window.scrollTo(0,0)}
