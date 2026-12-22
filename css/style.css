@@ -424,3 +424,9 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
   .stop i{width:22px;height:22px}
   .stop i::after{width:11px;height:11px}
 }
+
+/* ilova taklifi */
+.install{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.install>div:first-child{flex:1 1 240px}
+.install b{display:block;font-family:var(--display)}
+.install small{display:block;color:var(--muted);font-size:.9rem;line-height:1.4}

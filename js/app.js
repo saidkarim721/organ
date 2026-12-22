@@ -175,6 +175,7 @@ function renderHome(quiet){
       <a class="tile tilt" style="--h:354" href="#xatolar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v4h4"/></svg><b>Xatolarim</b><small>${miss?miss+" ta ustida ishlash kerak":"Hozircha yo‘q"}</small></a>
       <a class="tile tilt" style="--h:262" href="#tahlil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><b>Tahlil</b><small>Nimani ko‘p ishlash kerak</small></a>
     </section>
+    <section class="install" id="install" hidden></section>
     <input class="search" type="search" id="all-q" placeholder="Istalgan so‘zni qidiring…" aria-label="So‘z qidirish">
     <div id="found"></div>
     <div><h2 class="h">Unitlar</h2><p class="hint">Raqamlar kitobdagi unitlarga mos. Kitobda har uchinchi unit lug‘at haqida, qolganlari grammatika, shuning uchun bu yerda 3, 6, 9 … 42.</p></div>
@@ -183,6 +184,7 @@ function renderHome(quiet){
     <div class="foot"><span id="sync">${sync.text()}</span><button class="link" data-a="reset">Natijani o‘chirish</button></div>
   </main></div>`;
   stopSky=FX.sky($("sky"),shuffle(WORDS.filter(w=>(w.c==="t"||w.c==="p")&&w.en.length<13).map(w=>w.en)).slice(0,60));
+  showInstall();
   if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,el.dataset.s||""));
   $("all-q").oninput=e=>{const q=e.target.value.trim().toLowerCase();
     if(q.length<2){$("found").innerHTML="";return}
@@ -639,12 +641,36 @@ function renderGuide(view){
     ["wf","Qo‘shimchalar jadvali","Shu qo‘shimchalar B1 darajadagi so‘zlarning katta qismini qamrab oladi.",rules("-ion, -ation|Fe’ldan ot|connect → connection, inform → information\n-ment|Fe’ldan ot|agree → agreement, employ → employment\n-ness, -ity|Sifatdan ot|happy → happiness, able → ability\n-er, -or, -ist, -ian|Odam|play → player, act → actor, art → artist, music → musician\n-ful / -less|Sifat: “bor” va “yo‘q”|use → useful, useless\n-able, -ous, -al, -ive, -y|Sifat|afford → affordable, fame → famous, nature → natural, act → active, fog → foggy\n-ly|Sifatdan ravish|secret → secretly\n-ise, -ify|Fe’l|memory → memorise, simple → simplify\nun-, in-, im-, dis-|Inkor ma’no|unable, incorrect, imperfect, dishonest"),"wf"]
   ],`<div class="panel lend"><h2>Unitni tanlang</h2><div class="chips">${ORDER.map(u=>`<a class="btn u" style="--h:${hue(u)}" href="#unit-${u}">Unit ${u}</a>`).join("")}</div></div>`);
 }
+/* ---------- statistika: faqat sahifa nomi yuboriladi ---------- */
+window.goatcounter={no_onload:true};
+let tracked="";
+function track(){try{
+  const g=window.goatcounter;if(!g||!g.count)return;
+  const h=location.hash,p=parse()||h==="#tahlil"||h==="#xatolar"?h.slice(1):"home";
+  if(p!==tracked){tracked=p;g.count({path:p,title:p})}}catch(e){}}
+
+/* ---------- ilova qilib o‘rnatish ---------- */
+const HIDE="organ-install-hidden";
+const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let installEvent=null;
+function showInstall(){
+  const el=$("install");if(!el)return;
+  let hidden=false;try{hidden=!!localStorage.getItem(HIDE)}catch(e){}
+  el.hidden=isApp()||hidden||!(installEvent||isIOS);if(el.hidden)return;
+  el.innerHTML=`<div><b>O‘rgan’ni ilova qilib o‘rnating</b><small>${installEvent?"Ekrandan bir bosishda ochiladi va internetsiz ham ishlaydi.":"Safari’da “Ulashish” tugmasini bosing, keyin “Bosh ekranga qo‘shish” (Add to Home Screen) ni tanlang."}</small></div><div class="row-btns">${installEvent?'<button class="btn signal" data-a="install">O‘rnatish</button>':""}<button class="btn" data-a="noinstall">${installEvent?"Kerak emas":"Tushunarli"}</button></div>`}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;showInstall()});
+window.addEventListener("appinstalled",()=>{installEvent=null;showInstall();toast("O‘rgan o‘rnatildi")});
+window.addEventListener("offline",()=>{if(navigator.serviceWorker&&navigator.serviceWorker.controller)toast("Internet uzildi. O‘rgan ishlayveradi")});
+if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
 /* ---------- boshqaruv ---------- */
 const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
   clearTimeout(timer);clearInterval(clock);flying=false;
   const h=location.hash,r=parse(),soft=same(r);
   if(r&&!r.mode){r.mode=r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
+  track();
   if(soft){window.scrollTo(0,0);applyMode(r);renderView();return}
   if(stopSky){stopSky();stopSky=null}
   if(r){
@@ -692,6 +718,8 @@ app.addEventListener("click",e=>{
   else if(a==="batch"){newBatch();renderView()}
   else if(a==="redo"){pool().forEach(w=>unknow(K(w)));save();reset();renderView()}
   else if(a==="mode")at(b.dataset.m);
+  else if(a==="install"){const ev=installEvent;if(ev){installEvent=null;ev.prompt();showInstall()}}
+  else if(a==="noinstall"){try{localStorage.setItem(HIDE,"1")}catch(e){}$("install").hidden=true}
   else if(a==="first")go("#unit-3/test",{cat:"t"});
   else if(a==="cat"){cat=b.dataset.c;quiz=typ=M=null;newBatch();renderView()}
   else if(a==="dir"){S.dir=S.dir==="en"?"uz":"en";local();quiz=typ=M=null;newBatch();renderView()}
