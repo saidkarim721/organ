@@ -62,7 +62,7 @@ const itemOf=id=>id.startsWith("x:")?ITEMS[id]:WID[id.slice(2)]?wordItem(WID[id.
 
 /* ---------- holat va saqlash ---------- */
 const KEY="destb1-cards-v1";
-const EMPTY=()=>({read:{},known:{},st:{},miss:{},err:{},days:{},best:{},resetAt:0});
+const EMPTY=()=>({step:{},read:{},known:{},st:{},miss:{},err:{},days:{},best:{},resetAt:0});
 let S=Object.assign({dir:"en",mode:"learn",hide:false,last:3,sound:true},EMPTY());
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 FX.sound(S.sound);
@@ -218,7 +218,7 @@ function chips(){
     +(["card","test","match"].includes(S.mode)?`<button class="dir" data-a="dir">${S.dir==="en"?"EN → UZ":"UZ → EN"} ⇄</button>`:"");
 }
 function renderView(){
-  clearTimeout(timer);clearInterval(clock);if(tocIO){tocIO.disconnect();tocIO=null}head();chips();
+  clearTimeout(timer);clearInterval(clock);head();chips();
   $("view").className=S.mode==="learn"?"wide":"";
   const tabs=document.querySelector(".tabs");
   tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
@@ -590,40 +590,76 @@ function affix(base,w){
   let n=0;while(n<w.length&&n<base.length&&w[n]===base[n])n++;
   return n>=3?w.slice(0,n)+`<mark>${w.slice(n)}</mark>`:w}
 const drillBtn=k=>{const e=EXT.find(x=>x[0]===k);return `<button class="btn go" data-a="lex" data-k="${k}">Mashq ${e[2]}: ${e[3]}</button>`};
-const phraseRow=(w,ex)=>`<div class="lrow"><div class="key"><b>${w.en}</b><span>${w.uz}</span></div>${example(ex)}</div>`;
 const rules=t=>`<div class="rules">${t.split("\n").map(l=>{const [a,b,c]=l.split("|");return `<div class="rule"><b class="rk">${rich(a)}</b><div><p>${rich(b)}</p>${c?`<p class="ruleex">${rich(c)}</p>`:""}</div></div>`}).join("")}</div>`;
 const mistakes=t=>`<div class="errs">${t.split("\n").map(l=>{const [bad,ok,why]=l.split("|");return `<div class="err"><p class="bad">${CROSS}<span>${rich(bad)}</span></p><p class="good">${TICK}<span>${rich(ok)}</span></p><p class="why">${rich(why)}</p></div>`}).join("")}</div>`;
-const section=([id,title,lead,html,k])=>`<section class="sec" id="sec-${id}"><h2>${title}</h2>${lead?`<p class="lead">${lead}</p>`:""}${html}${k?drillBtn(k):""}</section>`;
-let tocIO=null,jumpTo=null;
+/* dars bitta uzun sahifa emas, qisqa qadamlar: har birida mavzu va tez tekshiruv */
+let jumpTo=null,lesson=null;
+const fold=(head,sub,body,open)=>`<details class="fold"${open?" open":""}><summary><b>${head}</b>${sub?`<span>${sub}</span>`:""}</summary><div class="fbody">${body}</div></details>`;
 function learnPage(view,intro,secs,end){
-  view.innerHTML=`<div class="learn"><nav class="toc" aria-label="Dars bo‘limlari">${secs.map((s,i)=>`<button data-a="jump" data-k="${s[0]}" ${i?"":'aria-current="true"'}>${s[5]||s[1]}</button>`).join("")}</nav><div class="secs"><div class="introbox"><p class="intro">${intro}</p>${unit==="all"?"":`<p class="lead">Dars uzun, bo‘lib-bo‘lib o‘qisangiz bo‘ladi. Vaqtingiz kammi? <button class="link" data-a="mode" data-m="card">10 ta kartochkadan boshlang</button></p>`}</div>${secs.map(section).join("")}${end}</div></div>`;
-  const toc=view.querySelector(".toc");
-  tocIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
-    toc.querySelectorAll("button").forEach(b=>{if("sec-"+b.dataset.k===e.target.id){b.setAttribute("aria-current","true");if(toc.scrollWidth>toc.clientWidth)toc.scrollLeft=b.offsetLeft-toc.clientWidth/2+b.clientWidth/2}else b.removeAttribute("aria-current")})}),{rootMargin:"-20% 0px -70% 0px"});
-  view.querySelectorAll(".sec").forEach(s=>tocIO.observe(s));
-  if(jumpTo){const k=jumpTo;jumpTo=null;jump(k)}
+  const at=jumpTo?secs.findIndex(s=>s[0]===jumpTo):S.step[unit]||0,jumped=!!jumpTo;jumpTo=null;
+  lesson={view,intro,secs,end,i:Math.max(0,Math.min(at,secs.length-1)),mini:[]};drawStep();
+  if(jumped)view.scrollIntoView({block:"start"})
 }
-function jump(k){const s=$("sec-"+k);if(s)s.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"start"})}
+function drawStep(){
+  const {view,intro,secs,end,i}=lesson,[id,title,lead,html,k]=secs[i],last=i===secs.length-1,name=s=>s[5]||s[1];
+  lesson.mini=unit!=="all"&&k?miniFor(k):[];
+  view.innerHTML=`<div class="learn"><nav class="steps" aria-label="Dars qadamlari">${secs.map((s,n)=>`<button data-a="step" data-n="${n}" class="${n<i?"done":""}" ${n===i?'aria-current="step"':""} aria-label="${n+1}-qadam: ${name(s)}"><i></i><span>${name(s)}</span></button>`).join("")}</nav>
+  <div class="stepbody slide"><section class="sec" id="sec-${id}"><p class="stepno">${i+1}-qadam, jami ${secs.length} ta</p><h2>${title}</h2>${i===0?`<p class="intro">${intro}</p>`:""}${lead?`<p class="lead">${lead}</p>`:""}${html}
+  ${lesson.mini.length?`<div class="mini2"><h3>Tez tekshiruv</h3>${lesson.mini.map((q,n)=>`<div class="mq"><p>${q.ask}</p><div class="pick">${q.opts.map((o,m)=>`<button data-a="mini" data-q="${n}" data-o="${m}">${o}</button>`).join("")}</div></div>`).join("")}</div>`:""}</section>
+  ${last?end:`<div class="stepnav">${i?'<button class="btn" data-a="step" data-n="'+(i-1)+'">Orqaga</button>':""}<button class="btn signal" data-a="step" data-n="${i+1}">Keyingisi: ${name(secs[i+1])}</button></div>`}
+  ${k?`<div class="more">${drillBtn(k)}</div>`:""}</div></div>`;
+}
+function goStep(n){if(!lesson)return;lesson.i=n;S.step[unit]=n;local();drawStep();lesson.view.scrollIntoView({block:"start"})}
+
+/* tez tekshiruv savollari dars matnidan tuziladi */
+const some=(a,n)=>shuffle(a.slice()).slice(0,n);
+const senses=uz=>uz.toLowerCase().replace(/\([^)]*\)/g,"").split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+/* gap mazmuniga ham mos kelib qoladigan variantlar berilmaydi */
+const NOT={"at the back (of)":"in","in the beginning":"at","on the coast":"at","at the top/bottom (of)":"on in","at the end (of)":"in","work for":"with","help (sb) with":"in","fight against":"with","talented at":"in","succeed in":"at","suitable for":"to","look at":"to","angry (with sb) about":"at","ask for":"about","a letter (from sb) about":"from","write (to sb) about":"from","send sth to sb":"from"};
+function gap(line,answer,ok,pool,key,hint){
+  const [en,uz]=cut(line),segs=[...en.matchAll(/\*([^*]+)\*/g)],first=pool==="first",s=first?segs[0]:segs[segs.length-1];
+  const words=s[1].split(" "),w=first?words[0]:words[words.length-1],from=first?s.index+1:s.index+1+s[1].length-w.length;
+  const sentence=(en.slice(0,from)+"___"+en.slice(from+w.length)).replace(/\*/g,""),right=w.toLowerCase();
+  const bad=new Set([right,...ok,...(NOT[key]||"").split(" ")]);
+  if(["about","of","on","for"].includes(right)&&hint)["about","of","on","for"].forEach(x=>bad.add(x));
+  return{ask:`<b>${esc(sentence)}</b><span class="tr">${hint||uz}</span>`,ans:right,opts:shuffle([right,...some(answer.filter(x=>!bad.has(x)),2)])}}
+function miniFor(k){
+  const L=LESSON[unit],of=c=>WORDS.filter(w=>w.u===unit&&w.c===c);
+  if(k==="t")return some(L.d.split("\n").map(l=>l.split("|")[0].split(" / ").filter(w=>look("t",unit,w))).filter(g=>g.length>1),2).map(g=>{const a=some(g,1)[0];return{ask:`Qaysi so‘z “<b>${look("t",unit,a)}</b>” degani?`,ans:a,opts:shuffle(g.slice())}});
+  if(k==="wf")return some(UNITS[unit].wf.split("\n").map(l=>l.split("|").map(cut)).map(f=>{
+    const good=f.slice(1).filter(x=>f.every(y=>y===x||!senses(y[1]).some(z=>senses(x[1]).includes(z))));return f.length>2&&good.length?[f,some(good,1)[0]]:null}).filter(Boolean),2)
+    .map(([f,a])=>({ask:`Qaysi so‘z “<b>${a[1]}</b>” degani?`,ans:a[0],opts:shuffle([a[0],...some(f.filter(x=>x!==a),2).map(x=>x[0])])}));
+  const lines=L[k].split("\n"),ws=of(k),pool={p:["up","down","off","on","out","away","back","in"],pp:["in","on","at","under","to"],wp:["with","of","at","in","for","to","about","from"]}[k];
+  return some(ws.map((_,i)=>i),2).map(i=>gapFor(k,ws[i],lines[i],BANK[unit][k].find(it=>it.key===ws[i].en),pool))}
+const gapFor=(k,w,line,it,pool)=>{
+  const ok=it?it.ans.flatMap(a=>a.split(" ")):[];
+  return k==="pp"?gap(line,pool,ok,"first",w.en,""):gap(line,pool,ok,"",w.en,k==="wp"?w.uz:"")};
+function pickMini(b){
+  const q=lesson.mini[+b.dataset.q],v=q.opts[+b.dataset.o],ok=v===q.ans;if(q.done)return;q.done=true;
+  b.parentElement.querySelectorAll("button").forEach((x,n)=>{x.disabled=true;if(q.opts[n]===q.ans)x.classList.add("right");else if(x===b)x.classList.add("wrong")});hit(b,ok)}
+
 function renderLearn(){
   const view=$("view");
   if(unit==="all"){renderGuide(view);return}
-  const L=LESSON[unit],of=c=>WORDS.filter(w=>w.u===unit&&w.c===c);
-  const list=(c,k)=>{const ex=L[k].split("\n");return `<div class="lrows">${of(c).map((w,i)=>phraseRow(w,ex[i])).join("")}</div>`};
+  const L=LESSON[unit],of=c=>WORDS.filter(w=>w.u===unit&&w.c===c),box=h=>`<div class="lrows">${h}</div>`;
+  const list=c=>{const ex=L[c].split("\n");return box(of(c).map((w,i)=>fold(w.en,w.uz,example(ex[i]),!i)).join(""))};
   const wpx=L.wp.split("\n"),groups={};
   of("wp").forEach((w,i)=>(groups[prepOf(w.en)]??=[]).push([w,wpx[i]]));
-  const patterns=`<div class="pgroups">${Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([p,g])=>`<div class="pg"><h3>${p}</h3><ul>${g.map(([w,x])=>`<li><b>${w.en}</b> <span class="tr">${w.uz}</span><span class="pe">${rich(x)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
-  const fams=`<h3 class="subh">Bu unitdagi so‘z oilalari</h3><div class="fams">${UNITS[unit].wf.split("\n").map(line=>{const [b,...d]=line.split("|").map(p=>cut(p));return `<div class="fam"><p><b>${b[0]}</b> <span class="tr">${b[1]}</span></p><ul>${d.map(([en,uz])=>`<li><b>${affix(b[0],en)}</b> <span class="tr">${uz}</span></li>`).join("")}</ul></div>`}).join("")}</div>`;
-  const diffs=`<div class="diffs">${L.d.split("\n").map(l=>{const [t,why,ex]=l.split("|");return `<article class="dcard"><h3>${t}</h3><p>${rich(why)}</p>${ex.split("~").map(example).join("")}</article>`}).join("")}</div>`;
+  const patterns=box(Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([p,g],i)=>fold(p,g.map(([w])=>w.en.replace(/\([^)]*\) ?/g,"").replace(/ (sb|sth)\b/g,"").split(" ").filter(t=>t!==p).join(" ")).join(", "),`<ul class="pl">${g.map(([w,x])=>`<li><b>${w.en}</b> <span class="tr">${w.uz}</span><span class="pe">${rich(x)}</span></li>`).join("")}</ul>`,!i)).join(""));
+  const famList=UNITS[unit].wf.split("\n").map(line=>{const [b,...d]=line.split("|").map(cut);return fold(b[0],b[1],`<ul class="pl">${d.map(([en,uz])=>`<li><b>${affix(b[0],en)}</b> <span class="tr">${uz}</span></li>`).join("")}</ul>`)}).join("");
+  const fams=box(fold("So‘z oilalari",UNITS[unit].wf.split("\n").length+" ta oila, bosib ko‘ring",`<div class="nest">${famList}</div>`));
+  const diffs=box(L.d.split("\n").map((l,i)=>{const [t,why,ex]=l.split("|");return fold(t,"",`<p>${rich(why)}</p>${ex.split("~").map(example).join("")}`,!i)}).join(""));
+  const errs=box(L.e.split("\n").map(l=>{const [bad,ok,why]=l.split("|");return fold(rich(bad),"",`<p class="good">${TICK}<span>${rich(ok)}</span></p><p>${rich(why)}</p>`)}).join(""));
   const story=`<div class="story"><p class="sten">${rich(L.s[0])}</p><p class="stuz" id="stuz" hidden>${rich(L.s[1])}</p><div class="row-btns">${canSpeak?`<button class="btn" data-a="row-say" data-w="${esc(plain(L.s[0]))}">${SPK}Tinglash</button>`:""}<button class="btn" data-a="sttr" aria-expanded="false" aria-controls="stuz">Tarjimasini ko‘rsatish</button></div></div>`;
   learnPage(view,L.i,[
-    ["story","Hikoya","Avval hikoyani o‘qing. Ajratilgan so‘zlar shu unitdan, ma’nosini gapdan topishga harakat qiling.",story],
-    ["t","Adashtirmang","Ma’nosi yaqin yoki shakli o‘xshash so‘zlar.",diffs,"t"],
-    ["p","Phrasal verbs","Fe’lga kichik so‘z qo‘shilsa, ma’no butunlay o‘zgarishi mumkin. Ularni bitta so‘z kabi yodlang.",list("p","p"),"p"],
-    ["pp","Predlogli iboralar","Bu birikmalar tayyor holda ishlatiladi, predlogini almashtirib bo‘lmaydi.",list("pp","pp"),"pp"],
-    ["wf","So‘z yasalishi","Avval bo‘sh joyga qaysi so‘z turkumi kerakligini aniqlang, keyin qo‘shimcha tanlang.",rules(L.w)+fams,"wf"],
-    ["wp","Word patterns","So‘zni o‘zidan keyin keladigan predlogi bilan birga yodlang.",patterns,"wp"],
-    ["err","Ko‘p uchraydigan xatolar","Bu xatolarning ko‘pi o‘zbekchadan so‘zma-so‘z tarjima qilishdan kelib chiqadi.",mistakes(L.e),"","Tipik xatolar"]
-  ],`<div class="panel lend"><h2>${S.read[unit]?"Bu darsni o‘qigansiz":"Dars tugadi"}</h2><p>Endi mashqlarda sinab ko‘ring. Adashsangiz, natija sahifasidan darsning kerakli joyiga qaytishingiz mumkin.</p><div class="row-btns"><button class="btn signal" data-a="learned">${S.read[unit]?"Mashqlarga o‘tish":"O‘qib chiqdim, mashqlarga o‘tish"}</button><button class="btn" data-a="mode" data-m="card">Kartochkalar</button></div></div>`);
+    ["story","Hikoya","Ajratilgan so‘zlar ma’nosini gapdan topib ko‘ring.",story],
+    ["t","Adashtirmang","O‘xshash so‘zlar. Bosing va farqini ko‘ring.",diffs,"t"],
+    ["p","Phrasal verbs","Avval ma’nosini o‘qing, bosing va misolni ko‘ring.",list("p"),"p"],
+    ["pp","Predlogli iboralar","Tayyor birikmalar, butun holda yodlang.",list("pp"),"pp"],
+    ["wf","So‘z yasalishi","Qo‘shimcha so‘z turkumini o‘zgartiradi.",rules(L.w)+fams,"wf"],
+    ["wp","Word patterns","Qaysi so‘z qaysi predlog bilan keladi?",patterns,"wp"],
+    ["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin bosib tekshiring.",errs,""]
+  ],`<div class="panel lend"><h2>${S.read[unit]?"Bu darsni o‘qigansiz":"Dars tugadi"}</h2><p>Endi mashqlarda sinab ko‘ring.</p><div class="row-btns"><button class="btn signal" data-a="learned">${S.read[unit]?"Mashqlarga o‘tish":"Tugatdim, mashqlarga o‘tish"}</button><button class="btn" data-a="mode" data-m="card">Kartochkalar</button></div></div>`);
 }
 function renderGuide(view){
   const ph=`<div class="lrows">${[
@@ -749,9 +785,10 @@ app.addEventListener("click",e=>{
   else if(a==="rematch"){M=null;renderView()}
   else if(a==="lex"){if(X&&X.checked)X=null;at("ex",b.dataset.k)}
   else if(a==="lesson"){jumpTo=b.dataset.k;at("learn")}
-  else if(a==="jump")jump(b.dataset.k);
+  else if(a==="step")goStep(+b.dataset.n);
+  else if(a==="mini")pickMini(b);
   else if(a==="sttr"){const t=$("stuz");t.hidden=!t.hidden;b.setAttribute("aria-expanded",!t.hidden);b.textContent=t.hidden?"Tarjimasini ko‘rsatish":"Tarjimasini yashirish"}
-  else if(a==="learned"){if(!S.read[unit]){S.read[unit]=Date.now();save();FX.confetti();FX.sfx.win();toast("Unit "+unit+" darsi o‘qildi")}at("ex")}
+  else if(a==="learned"){S.step[unit]=0;if(!S.read[unit]){S.read[unit]=Date.now();save();FX.confetti();FX.sfx.win();toast("Unit "+unit+" darsi o‘qildi")}at("ex")}
   else if(a==="quick"){const mode=b.dataset.m;go(mode==="match"?"#unit-all/match":mode==="exam"?"#unit-all/ex/exam":"#unit-"+S.last+"/"+mode)}
   else if(a==="drill")go("#unit-"+b.dataset.u+"/ex/"+b.dataset.k);
   else if(a==="sound"){S.sound=!S.sound;local();FX.sound(S.sound);b.innerHTML=S.sound?SND:MUTE;b.setAttribute("aria-label",S.sound?"Ovozni o‘chirish":"Ovozni yoqish");if(S.sound)FX.sfx.right()}

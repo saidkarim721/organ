@@ -33,7 +33,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:11px 20px;font-weight:700;transition:transform .15s,border-color .15s,box-shadow .2s}
-.btn:hover{border-color:var(--muted);transform:translateY(-2px)}
+@media (hover:hover){.btn:hover{border-color:var(--muted);transform:translateY(-2px)}}
 .btn:active{transform:scale(.96)}
 .btn.signal{background:var(--signal);border-color:var(--signal);color:var(--signal-ink);overflow:hidden}
 .btn.signal::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-120%);animation:shine 3.6s ease-in-out infinite;pointer-events:none}
@@ -82,12 +82,12 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 @media (min-width:720px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tilt{position:relative;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,box-shadow .2s,border-color .2s}
 .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.28),transparent 55%);opacity:0;transition:opacity .25s;pointer-events:none}
-.tilt:hover::after{opacity:1}
+@media (hover:hover){.tilt:hover::after{opacity:1}}
 .ucard{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;min-width:0;animation:rise .55s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i) * .045s)}
-.ucard:hover{border-color:var(--c);box-shadow:0 14px 34px hsl(var(--h) 70% 45% / .28)}
+@media (hover:hover){.ucard:hover{border-color:var(--c);box-shadow:0 14px 34px hsl(var(--h) 70% 45% / .28)}}
 .ucard .top{display:flex;justify-content:space-between;align-items:flex-start}
 .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--t);color:var(--c);transition:transform .3s cubic-bezier(.2,.9,.3,1.8)}
-.ucard:hover .ico{transform:rotate(-9deg) scale(1.14)}
+@media (hover:hover){.ucard:hover .ico{transform:rotate(-9deg) scale(1.14)}}
 .num{font:800 2rem/1 var(--display);color:var(--c);font-variant-numeric:tabular-nums}
 .ucard h3{font-size:1.02rem;line-height:1.2}
 .ucard .uzn{color:var(--muted);font-size:.9rem;line-height:1.3}
@@ -167,7 +167,7 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .opts{display:grid;gap:8px}
 @media (min-width:560px){.opts{grid-template-columns:1fr 1fr}}
 .opts button{text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;min-width:0;transition:transform .15s,border-color .2s}
-.opts button:not(:disabled):hover{border-color:var(--c);transform:translateX(4px)}
+@media (hover:hover){.opts button:not(:disabled):hover{border-color:var(--c);transform:translateX(4px)}}
 .opts button:disabled{cursor:default}
 .opts .right{border-color:var(--good);background:var(--good-bg);color:var(--good);font-weight:700}
 .opts .wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
@@ -181,7 +181,7 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 /* mashqlar */
 .exmenu{display:grid;gap:10px}
 .excard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;animation:rise .45s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i) * .06s)}
-.excard:hover{border-color:var(--c);box-shadow:var(--shadow)}
+@media (hover:hover){.excard:hover{border-color:var(--c);box-shadow:var(--shadow)}}
 .excard .letter{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:14px;background:var(--t);color:var(--c);font:800 1.35rem var(--display)}
 .excard .what{flex:1;min-width:0}
 .excard b{display:block;font-family:var(--display)}
@@ -207,7 +207,7 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .slot.drop{animation:drop .35s cubic-bezier(.2,.9,.3,1.7)}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
 .pick button{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 16px;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
-.pick button:not(:disabled):hover{transform:translateY(-2px);border-color:var(--c)}
+@media (hover:hover){.pick button:not(:disabled):hover{transform:translateY(-2px);border-color:var(--c)}}
 .pick button[aria-pressed="true"]{border-color:var(--c);background:var(--t);color:var(--c);font-weight:700}
 .pick button:disabled{cursor:default}
 .pick button.right{border-color:var(--good);background:var(--good-bg);color:var(--good);font-weight:700}
@@ -275,7 +275,7 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .heat button{width:100%;height:34px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:700;background:color-mix(in srgb,var(--bad) var(--e),var(--surface))}
 .heat button.hot{border:2px solid var(--bad)}
 .heat button.none{color:var(--muted);font-weight:400;border-style:dashed}
-.heat button:hover{outline:2px solid var(--ink)}
+@media (hover:hover){.heat button:hover{outline:2px solid var(--ink)}}
 .misses{list-style:none;margin:0;padding:0;width:100%}
 .misses li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .misses li:first-child{border-top:0}
@@ -293,17 +293,12 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 /* dars */
 #view.wide{max-width:none}
 .learn{display:grid;gap:20px}
-.toc{position:sticky;top:0;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--bg);padding:8px 0;margin:-8px 0;min-width:0}
-.toc button{flex:none;border:0;background:transparent;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--muted);font-size:.92rem;text-align:left}
-.toc button:hover{color:var(--ink)}
-.toc button[aria-current]{background:var(--t);color:var(--c);font-weight:700}
-.secs{display:flex;flex-direction:column;gap:44px;min-width:0}
 .intro{font-size:1.15rem;line-height:1.5;max-width:62ch;text-wrap:pretty}
-.sec{display:flex;flex-direction:column;gap:14px;scroll-margin-top:64px;min-width:0}
+.sec{display:flex;flex-direction:column;gap:14px;min-width:0}
 .sec h2{font-size:clamp(1.35rem,4.5vw,1.7rem);line-height:1.15}
 .lead{color:var(--muted);max-width:62ch;text-wrap:pretty}
 .go{align-self:flex-start;border-color:var(--c);color:var(--c)}
-.go:hover{background:var(--t);border-color:var(--c)}
+@media (hover:hover){.go:hover{background:var(--t);border-color:var(--c)}}
 .tr{color:var(--muted)}
 .story{background:var(--t);border-radius:22px;padding:22px 20px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
 .sten{font-size:1.16rem;line-height:1.75;max-width:62ch}
@@ -357,15 +352,13 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 }
 @media (min-width:960px){
   .learn{grid-template-columns:168px minmax(0,1fr);gap:36px;align-items:start}
-  .toc{flex-direction:column;top:20px;margin:0;padding:0;overflow:visible}
-  .sec{scroll-margin-top:20px}
 }
 
 /* unit boshi: tungi rang ustida unit tusi */
 .uhead{background:linear-gradient(125deg,hsl(var(--h) 58% 21%),hsl(calc(var(--h) - 34) 56% 15%));color:var(--night-ink)}
 .uhead::before{background:radial-gradient(circle,hsl(var(--h) 85% 58% / .34),transparent 68%)}
 .uhead .btn{background:rgba(255,255,255,.08);border-color:var(--night-line);color:var(--night-ink)}
-.uhead .btn:hover{border-color:rgba(255,255,255,.6)}
+@media (hover:hover){.uhead .btn:hover{border-color:rgba(255,255,255,.6)}}
 .uhead .title p,.uhead .info{color:rgba(255,255,255,.8)}
 .uhead .meter{background:rgba(255,255,255,.2)}
 .uhead .meter i{background:var(--signal)}
@@ -375,7 +368,7 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 
 /* bosh sahifa: sokinroq plitkalar */
 .tile{color:var(--ink);background:var(--surface);border:1px solid var(--line);box-shadow:none;--c:hsl(var(--h) var(--us) var(--ul));--t:hsl(var(--h) var(--ts) var(--tl))}
-.tile:hover{border-color:var(--c)}
+@media (hover:hover){.tile:hover{border-color:var(--c)}}
 .tile svg{width:44px;height:44px;padding:10px;border-radius:13px;background:var(--t);color:var(--c)}
 .tile small{color:var(--muted);opacity:1}
 .tile.first{grid-column:1/-1}
@@ -405,7 +398,6 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* barmoq uchun qulay o'lchamlar */
-.introbox{display:flex;flex-direction:column;gap:8px}
 .lead .link,.hint .link{color:var(--c,var(--data));font-weight:700;padding:6px 2px}
 .ib{min-width:40px;min-height:40px}
 .exm .ib{margin:-8px 0 -8px -10px}
@@ -416,7 +408,6 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
   .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
   .tabs button{padding:11px 2px;font-size:.88rem;min-width:0}
   .chips button{padding:9px 14px}
-  .toc button{padding:11px 12px}
   .pick button{padding:9px 18px}
   .route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;margin-top:8px}
   .route::before{display:none}
@@ -433,3 +424,47 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .gbox ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;line-height:1.45}
 .gbox li::marker{color:var(--data);font-weight:700}
 .gbox .row-btns{justify-content:flex-start}
+
+/* dars qadamlari */
+#view.wide{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 10px)}
+.steps{display:flex;gap:4px}
+.steps button{flex:1;min-width:0;border:0;background:none;padding:14px 0;cursor:pointer;color:var(--muted);text-align:left}
+.steps i{display:block;height:6px;border-radius:3px;background:var(--line);transition:background .3s}
+.steps .done i{background:var(--c);opacity:.5}
+.steps [aria-current] i{background:var(--c)}
+.steps span{display:none}
+.stepbody{display:flex;flex-direction:column;gap:18px;min-width:0}
+.stepno{color:var(--c);font-weight:700;font-size:.9rem;margin-bottom:-8px}
+.stepnav{display:flex;gap:10px}
+.stepnav .signal{flex:1}
+.more{display:flex;justify-content:center}
+.fold{border-top:1px solid var(--line)}
+.fold:first-child{border-top:0}
+.fold summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:2px 10px;align-items:center;padding:11px 16px;min-height:50px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"";width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;grid-column:2;grid-row:1;justify-self:center}
+.fold[open] summary::after{transform:rotate(-135deg)}
+.fold summary>b{font:700 1.05rem/1.3 var(--display)}
+.fold summary>span{grid-column:1;color:var(--muted);font-size:.92rem;line-height:1.35}
+.fold[open] summary>b{color:var(--c)}
+.fbody{padding:2px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.fbody .good{display:flex;gap:8px}
+.pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;line-height:1.35}
+.pl mark{background:var(--t);color:var(--c);border-radius:4px;padding:0 2px}
+.mini2{background:var(--t);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.mini2 h3{font-size:1.1rem;color:var(--c)}
+.mq{display:flex;flex-direction:column;gap:9px}
+.mq .tr{display:block;font-size:.92rem}
+.mq .pick button{min-height:44px}
+@media (min-width:960px){
+  .steps{flex-direction:column;position:sticky;top:20px}
+  .steps button{flex:none;border-radius:10px;padding:10px 12px}
+  .steps i{display:none}
+  .steps span{display:block}
+  .steps .done{color:var(--ink)}
+  .steps [aria-current]{background:var(--t);color:var(--c);font-weight:700}
+}
+.nest{margin:0 -16px -14px;border-top:1px solid var(--line)}
+.nest .fold summary>b{font-size:1rem}
+.fold[open] .fold:not([open]) summary>b{color:var(--ink)}
+.fold[open] .fold:not([open]) summary::after{transform:rotate(45deg)}
