@@ -20,7 +20,12 @@ const CATS={t:"Asosiy so‘z",p:"Phrasal verb",pp:"Predlogli ibora",wf:"So‘z y
 const SKILL={t:"So‘z tanlash",p:"Phrasal verbs",pp:"Predlogli iboralar",wf:"So‘z yasalishi",wp:"Word patterns"};
 const SHORT={t:"So‘z",p:"Phr.",pp:"Predl.",wf:"Yasal.",wp:"Pattern"};
 const EXT=[["t","ch","A","To‘g‘ri so‘zni tanlang","Ikki so‘zdan gapga mosini belgilang"],["p","pv","B","Phrasal verbs","Tushib qolgan qo‘shimchani yozing"],["pp","pp","C","Predlogli iboralar","Mos predlogni yozing"],["wf","wf","D","So‘z yasalishi","Katta harfdagi so‘zdan yangi so‘z yasang"],["wp","wp","E","Word patterns","Har bir bo‘shliqqa bitta so‘z yozing"]];
-const ERR={empty:"Bo‘sh qoldirilgan",spell:"Imlo xatosi",prep:"Noto‘g‘ri predlog",particle:"Phrasal verb qo‘shimchasi",meaning:"So‘z ma’nosi adashgan",form:"So‘z o‘zgartirilmagan",pos:"So‘z turkumi adashgan",neg:"Inkor qo‘shimchasi unutilgan",plural:"Ko‘plik unutilgan",word:"Boshqa so‘z yozilgan"};
+const ERR={empty:"Bo‘sh qoldirilgan",spell:"Imlo xatosi",prep:"Noto‘g‘ri predlog",particle:"Phrasal verb qo‘shimchasi",meaning:"So‘z ma’nosi adashgan",form:"So‘z o‘zgartirilmagan",pos:"So‘z turkumi adashgan",neg:"Inkor qo‘shimchasi unutilgan",plural:"Ko‘plik unutilgan",word:"Boshqa so‘z yozilgan",gram:"Grammatik shakl xato",order:"So‘z tartibi xato"};
+const GEXT=[["ga","a","A","To‘g‘ri shaklni tanlang","Uch variantdan gapga mosini belgilang"],["gb","b","B","Bo‘shliqni to‘ldiring","Qavsdagi fe’lni kerakli shaklga soling yoki mos so‘zni yozing"],["gc","c","C","Gap tuzing","So‘zlarni bosib, to‘g‘ri tartibda tering"],["gd","d","D","Boshqacha ayting","Ikkinchi gap birinchisi bilan bir xil ma’noni bersin"]];
+const GSKILL={ga:"Shakl tanlash",gb:"Bo‘shliq to‘ldirish",gc:"Gap tuzish",gd:"Boshqacha aytish"};
+Object.assign(SKILL,GSKILL);
+const VK=["t","p","pp","wf","wp"],GK=Object.keys(GSKILL);
+Object.assign(SHORT,{ga:"Shakl",gb:"Bo‘shliq",gc:"Gap",gd:"Qayta ayt."});
 const POS={n:"ot",a:"sifat",d:"ravish",v:"fe’l"};
 const GOAL=30;
 
@@ -32,10 +37,19 @@ const CROSS='<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path pathLe
 
 const $=id=>document.getElementById(id),app=$("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const icon=k=>`<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span>`;
+const icon=k=>isG(k)?`<span class="ico txt" aria-hidden="true">${k==="gram"?"Gr":GR[k].g}</span>`:`<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg></span>`;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const ORDER=Object.keys(UNITS).map(Number).sort((a,b)=>a-b);
-const hue=u=>u==="all"?222:META[u][1];
+const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/-/g,"").replace(/[.,!?"“”]/g," ").replace(/\s+/g," ").trim();
+/* grammatika: lug‘at unitlari orasidagi raqamlar */
+const GR=typeof GRAM==="undefined"?{}:GRAM;
+const GORDER=Object.keys(GR).map(Number).sort((a,b)=>a-b),ALL=ORDER.concat(GORDER).sort((a,b)=>a-b);
+const isG=u=>u==="gram"||u in GR;
+const nameOf=u=>u==="all"?"Aralash so‘zlar":u==="gram"?"Aralash grammatika":isG(u)?GR[u].name:UNITS[u].name;
+const uzOf=u=>isG(u)?GR[u].uz:META[u][0];
+const stageOf=u=>Math.ceil(u/3);
+const hue=u=>u==="all"||u==="gram"?222:META[stageOf(u)*3][1];
+
 
 /* ---------- ma'lumot ---------- */
 const WORDS=[],WID={};
@@ -57,13 +71,28 @@ ORDER.forEach(u=>{BANK[u]={};for(const [k,src] of EXT){
     if(k==="t"){const [r,rb]=a[1].split(":"),[w,wb]=a[2].split(":");it.ans=[r];it.opts=[[r,rb||r],[w,wb||w]]}
     else{it.ans=a[1].split("/");if(k==="wf"){it.base=a[2];it.pos=a[3]}else it.key=a[2]}
     return ITEMS[it.id]=it})}});
+/* grammatika savollari: r — unitdagi qoida raqami */
+const RULES={};
+GORDER.forEach(u=>{BANK[u]={};RULES[u]=GR[u].r.split("\n").map(l=>{const [n,f,x,ex,q]=l.split("|");return{n,f:f.split("~"),x,ex:ex.split("~"),q:(q||"").split("~").filter(Boolean)}});
+  for(const [k,src] of GEXT)BANK[u][k]=GR[u][src].split("\n").map((line,i)=>{
+    const a=line.split("|"),it={id:"x:"+u+":"+k+":"+i,u,k,r:+a[a.length-1]-1};
+    if(k==="ga"){it.text=a[0];it.ans=[a[1]];it.opts=[a[1],...a[2].split("/")].map(x=>[x,x])}
+    else if(k==="gb"){it.text=a[0];it.ans=a[1].split("/");it.base=a[2]}
+    else if(k==="gd"){it.first=a[0];it.text=a[1];it.ans=a[2].split("/");it.key=a[3]}
+    else{const [en,uz]=a[0].split("=");it.ans=en.split(" // ");it.uz=uz;it.text="_";it.toks=mix(it.ans[0].replace(/[.?!]$/,"").split(" "),u*31+i*7);if(it.ans.some(x=>norm(x)===norm(it.toks.join(" "))))it.toks.reverse();it.end=it.ans[0].slice(-1)}
+    return ITEMS[it.id]=it})});
+/* har safar bir xil aralashadigan tartib: qoralama shu bilan tiklanadi */
+function mix(a,seed){const o=a.map((w,i)=>[w,(Math.sin(seed*12.9+i*78.2)*43758.5%1+1)%1]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);return o.join(" ")===a.join(" ")?o.reverse():o}
+const isGi=it=>it.k in GSKILL;
+const extOf=u=>isG(u)?GEXT:EXT;
+const groupOf=u=>u==="all"?ORDER:u==="gram"?GORDER:[u];
 const wordItem=w=>({id:"w:"+w.id,u:w.u,k:"w",word:w,text:w.uz+" — _",ans:[w.en]});
 const itemOf=id=>id.startsWith("x:")?ITEMS[id]:WID[id.slice(2)]?wordItem(WID[id.slice(2)]):null;
 
 /* ---------- holat va saqlash ---------- */
 const KEY="destb1-cards-v1";
 const EMPTY=()=>({step:{},read:{},known:{},st:{},miss:{},err:{},days:{},best:{},resetAt:0});
-let S=Object.assign({dir:"en",mode:"learn",hide:false,last:3,sound:true},EMPTY());
+let S=Object.assign({dir:"en",mode:"learn",hide:false,last:1,sound:true},EMPTY());
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 FX.sound(S.sound);
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -143,24 +172,37 @@ const K=w=>S.dir==="en"?w.id:w.id+"|uz";
 const learned=w=>has(w.id)||has(w.id+"|uz");
 const pct=list=>100*list.filter(learned).length/list.length;
 function totals(filter){let r=0,w=0;for(const key in S.st){const [u,k]=key.split(".");if(filter&&!filter(+u,k))continue;r+=S.st[key][0];w+=S.st[key][1]}return{r,w,n:r+w,p:r+w?Math.round(100*r/(r+w)):null}}
+/* grammatika uniti 5 qadam: dars va to‘rtta mashq (70% dan) */
+const gsteps=u=>(S.read[u]?1:0)+GK.filter(k=>(S.best["x"+u+k]||0)>=70).length;
+const prog=u=>isG(u)?20*gsteps(u):pct(WORDS.filter(w=>w.u===u));
 const missList=()=>Object.entries(S.miss).filter(([id,m])=>m[0]>0&&itemOf(id)).sort((a,b)=>b[1][0]-a[1][0]||b[1][2]-a[1][2]);
 const ring=(p,label,cls="")=>`<svg class="ring ${cls}" viewBox="0 0 100 100" role="img" aria-label="${Math.round(p)} foiz"><circle cx="50" cy="50" r="42"/><circle class="v" cx="50" cy="50" r="42" pathLength="100" style="--p:${Math.max(0,Math.min(100,p))}"/></svg><b>${label}</b>`;
 const soundBtn=()=>`<button class="btn icon" data-a="sound" aria-label="${S.sound?"Ovozni o‘chirish":"Ovozni yoqish"}">${S.sound?SND:MUTE}</button>`;
 
 /* ---------- bosh sahifa ---------- */
+const VIEWS=[["path","Tartib bilan"],["gram","Grammatika"],["vocab","So‘zlar"]];
+const unitRow=(u,i=0)=>{const p=prog(u),a=totals(x=>x===u);
+  return `<a class="urow u ${p>=100?"full":""}" style="--h:${hue(u)};--i:${i}" href="#unit-${u}" data-u="${u}">${icon(u)}<span class="ut"><b><em>${u}</em> ${nameOf(u)}</b><small>${isG(u)?"Grammatika":"So‘zlar"} · ${uzOf(u)}${a.n?` · aniqlik ${a.p}%`:""}</small><span class="meter"><i style="width:${p}%"></i></span></span><span class="go2" aria-hidden="true">${p>=100?TICK:"›"}</span></a>`};
+function drawPath(){
+  const v=S.view||"path",el=$("path"),now=stageOf(nextUnit());
+  document.querySelectorAll("[data-a=view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+  el.className=v==="path"?"path":"flat";
+  if(v!=="path"){el.innerHTML=(v==="gram"?GORDER:ORDER).map((u,i)=>unitRow(u,Math.min(i,10))).join("");return}
+  el.innerHTML=ORDER.map((u3,i)=>{const n=i+1,us=ALL.filter(u=>stageOf(u)===n),p=us.reduce((s,u)=>s+prog(u),0)/us.length;
+    return `<details class="stage u ${n===now?"now":""} ${p>=100?"full":""}" id="st${n}" style="--h:${hue(u3)};--i:${Math.min(i,10)}" ${n===now?"open":""}><summary><span class="node" style="--p:${p}"><b>${n}</b></span><span class="ut"><b>${UNITS[u3].name}</b><small>Unit ${us[0]}–${us[us.length-1]} · ${us.filter(isG).map(u=>GR[u].g).join(", ")} · ${Math.round(p)}%</small></span></summary><div class="srows">${us.map(unitRow).join("")}</div></details>`}).join("");
+}
+/* tartib bo‘yicha birinchi tugallanmagan unit, avval oxirgi ochilgani */
+function nextUnit(){if(prog(S.last)<100)return S.last;const i=ALL.indexOf(S.last);return ALL.slice(i+1).concat(ALL).find(u=>prog(u)<100)||1}
 function renderHome(quiet){
-  const total=WORDS.filter(learned).length,open=u=>WORDS.some(w=>w.u===u&&!learned(w));
-  const next=open(S.last)?S.last:(ORDER.find(open)||3);
-  const all=totals(),today=S.days[day()]||0,miss=missList().length;
-  const card=(u,i)=>{const list=WORDS.filter(w=>w.u===u),k=list.filter(learned).length,a=totals(x=>x===u);
-    return `<a class="ucard u tilt" style="--h:${hue(u)};--i:${i}" href="#unit-${u}" data-u="${u}"><span class="top">${icon(u)}<span class="num">${u}</span></span><h3>${UNITS[u].name}</h3><span class="uzn">${META[u][0]}</span><span class="prog"><span class="meter"><i style="width:${100*k/list.length}%"></i></span>${k}/${list.length}</span>${a.n||S.read[u]?`<span class="acc">${S.read[u]?'<span class="readtag">Dars o‘qilgan</span>':""}${a.n&&S.read[u]?" · ":""}${a.n?`Aniqlik ${a.p}%`:""}</span>`:""}</a>`};
+  const total=WORDS.filter(learned).length,next=nextUnit(),nm=next===S.last?"/"+(isG(next)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):"";
+  const all=totals(),today=S.days[day()]||0,miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
   if(stopSky)stopSky();
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
     <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}</div></div>
-    <h1><span style="--i:0">So‘zlarni</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
-    <p>Destination B1 kitobi bo‘yicha ${ORDER.length} ta unit, ${WORDS.length} ta so‘z va ibora, har bir unitga dars hamda ${Object.keys(ITEMS).length} ta mashq savoli. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
-    <div class="cta">${total||all.n?`<a class="btn signal glow" href="#unit-${next}/${next===S.last?S.mode:"card"}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: 2 daqiqalik test</button>'}<button class="btn ghost" data-a="quick" data-m="exam">Imtihon topshirish</button><button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
-    <nav class="route" aria-label="Unitlar yo‘li">${ORDER.map((u,i)=>{const p=pct(WORDS.filter(w=>w.u===u));return `<a class="stop ${p===100?"full":""} ${u===next?"now":""}" style="--i:${i}" href="#unit-${u}" aria-label="Unit ${u}, ${Math.round(p)}% yodlangan"><i style="--p:${p}"></i>${u}</a>`}).join("")}</nav>
+    <h1><span style="--i:0">Ingliz tilini</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
+    <p>Destination B1 tartibida ${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
+    <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal glow" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: Unit 1</button>'}<button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
+    <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
   </div></header>
   <main class="in">
     <section class="stats" aria-label="Bugungi natija">
@@ -168,39 +210,42 @@ function renderHome(quiet){
       <div class="stat"><div><b data-n="${streak()}">${streak()}</b><small>kunlik seriya</small></div></div>
       <div class="stat"><div><b ${all.n?`data-n="${all.p}" data-s="%"`:""}>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
     </section>
+    <div class="uhd"><h2 class="h">Unitlar</h2><p class="hint">Har bosqichda 2 ta grammatika va 1 ta lug‘at uniti bor.</p></div>
+    <div class="seg" role="group" aria-label="Unitlarni saralash">${VIEWS.map(([v,n])=>`<button data-a="view" data-v="${v}">${n}</button>`).join("")}</div>
+    <div id="path"></div>
+    <h2 class="h">Takrorlash</h2>
     <section class="quick">
-      <button class="tile tilt first" style="--h:214" data-a="quick" data-m="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg><b>Darslar</b><small>Mavzu tushuntirishi va misollar</small></button>
-      <button class="tile tilt" style="--h:32" data-a="quick" data-m="ex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><b>Mashqlar</b><small>Kitob formatida</small></button>
+      <a class="tile tilt" style="--h:214" href="#unit-gram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><b>Aralash grammatika</b><small>${gdone}/${GORDER.length} unit tugagan</small></a>
+      <a class="tile tilt" style="--h:32" href="#unit-all"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.all}</svg><b>Aralash so‘zlar</b><small>${total}/${WORDS.length} yodlangan</small></a>
       <button class="tile tilt" style="--h:172" data-a="quick" data-m="match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-12h-6z"/></svg><b>Juftlash</b><small>${S.best.m?"Rekord "+S.best.m+" soniya":"Vaqtga qarshi o‘yin"}</small></button>
       <a class="tile tilt" style="--h:354" href="#xatolar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v4h4"/></svg><b>Xatolarim</b><small>${miss?miss+" ta ustida ishlash kerak":"Hozircha yo‘q"}</small></a>
       <a class="tile tilt" style="--h:262" href="#tahlil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><b>Tahlil</b><small>Nimani ko‘p ishlash kerak</small></a>
     </section>
-    <input class="search" type="search" id="all-q" placeholder="Istalgan so‘zni qidiring…" aria-label="So‘z qidirish">
+    <input class="search" type="search" id="all-q" placeholder="So‘z yoki mavzuni qidiring…" aria-label="So‘z yoki mavzu qidirish">
     <div id="found"></div>
-    <div><h2 class="h">Unitlar</h2><p class="hint">Raqamlar kitobdagi unitlarga mos. Kitobda har uchinchi unit lug‘at haqida, qolganlari grammatika, shuning uchun bu yerda 3, 6, 9 … 42.</p></div>
-    <div class="grid">${ORDER.map(card).join("")}
-      <a class="ucard mix u tilt" style="--h:222;--i:14" href="#unit-all"><span class="top">${icon("all")}</span><h3>Aralash takrorlash</h3><span class="uzn">Barcha unitlardan tasodifiy</span><span class="prog"><span class="meter"><i style="width:${pct(WORDS)}%"></i></span>${total}/${WORDS.length}</span></a></div>
     <div class="foot"><span id="sync">${sync.text()}</span><button class="link" data-a="reset">Natijani o‘chirish</button></div>
   </main></div>`;
+  drawPath();
   stopSky=FX.sky($("sky"),shuffle(WORDS.filter(w=>(w.c==="t"||w.c==="p")&&w.en.length<13).map(w=>w.en)).slice(0,60));
   showInstall();
-  if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,el.dataset.s||""));
-  $("all-q").oninput=e=>{const q=e.target.value.trim().toLowerCase();
+  if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>{if(!el.dataset.a)FX.count(el,+el.dataset.n,el.dataset.s||"")});
+  $("all-q").oninput=e=>{const flat=s=>s.toLowerCase().replace(/['`’‘]/g,""),q=flat(e.target.value.trim());
     if(q.length<2){$("found").innerHTML="";return}
-    const hits=WORDS.filter(w=>(w.en+" "+w.uz).toLowerCase().includes(q)).sort((a,b)=>b.en.toLowerCase().startsWith(q)-a.en.toLowerCase().startsWith(q));
-    $("found").innerHTML=hits.length?`<div class="list">${hits.slice(0,30).map(w=>`<div class="row u" style="--h:${hue(w.u)}"><span class="en">${w.en}</span><span>${w.uz}</span><a class="gl" href="#unit-${w.u}/list" data-a="goto" data-w="${w.en}">Unit ${w.u}</a></div>`).join("")}</div>${hits.length>30?`<p class="hint">Yana ${hits.length-30} ta natija bor. Aniqroq yozing.</p>`:""}`:"<p>Bunday so‘z topilmadi.</p>"};
+    const topics=GORDER.filter(u=>flat(nameOf(u)+" "+uzOf(u)+" "+RULES[u].map(r=>r.n).join(" ")).includes(q));
+    const hits=WORDS.filter(w=>flat(w.en+" "+w.uz).includes(q)).sort((a,b)=>b.en.toLowerCase().startsWith(q)-a.en.toLowerCase().startsWith(q));
+    $("found").innerHTML=(topics.length?`<div class="flat">${topics.map(u=>unitRow(u)).join("")}</div>`:"")+(hits.length?`<div class="list">${hits.slice(0,30).map(w=>`<div class="row u" style="--h:${hue(w.u)}"><span class="en">${w.en}</span><span>${w.uz}</span><a class="gl" href="#unit-${w.u}/list" data-a="goto" data-w="${w.en}">Unit ${w.u}</a></div>`).join("")}</div>${hits.length>30?`<p class="hint">Yana ${hits.length-30} ta natija bor. Aniqroq yozing.</p>`:""}`:topics.length?"":"<p>Hech narsa topilmadi.</p>")};
 }
 
 /* ---------- unit sahifasi ---------- */
 function renderUnit(){
-  const all=unit==="all",i=ORDER.indexOf(unit),prev=ORDER[i-1],nxt=ORDER[i+1];
+  const all=unit==="all"||unit==="gram",g=isG(unit),i=ALL.indexOf(unit),prev=ALL[i-1],nxt=ALL[i+1];
   app.innerHTML=`<header class="uhead u" style="--h:${hue(unit)}"><div class="in">
     <div class="nav"><a class="btn" href="#home">← Bosh sahifa</a><div>${soundBtn()}${!all&&prev?`<a class="btn" href="#unit-${prev}" aria-label="Oldingi unit">‹ ${prev}</a>`:""}${!all&&nxt?`<a class="btn" href="#unit-${nxt}" aria-label="Keyingi unit">${nxt} ›</a>`:""}</div></div>
-    <div class="title">${icon(unit)}<div><h1>${all?"Aralash takrorlash":UNITS[unit].name}</h1><p>${all?"Barcha unitlar":`Unit ${unit} · ${META[unit][0]}`}</p></div></div>
+    <div class="title">${icon(unit)}<div><h1 class="${g&&!all?"long":""}">${nameOf(unit)}</h1><p>${all?(g?"28 ta grammatika mavzusi":"Barcha lug‘at unitlari"):`Unit ${unit} · ${uzOf(unit)}`}</p></div></div>
     <div class="info"><span class="meter"><i id="um"></i></span><span id="uc"></span></div>
   </div>${all?"":`<span class="bignum" aria-hidden="true">${unit}</span>`}</header>
   <main class="in u" style="--h:${hue(unit)}">
-    <div class="tabs" role="group" aria-label="Mashq turi">${[["learn","Dars"],["card","Kartochka"],["ex","Mashqlar"],["test","Test"],["write","Yozish"],["match","Juftlash"],["list","Ro‘yxat"]].map(([m,n])=>`<button data-a="mode" data-m="${m}">${n}</button>`).join("")}</div>
+    <div class="tabs ${g?"few":""}" role="group" aria-label="Mashq turi" ${unit==="gram"?"hidden":""}>${(g?[["learn","Dars"],["ex","Mashqlar"],["list","Qisqacha"]]:[["learn","Dars"],["card","Kartochka"],["ex","Mashqlar"],["test","Test"],["write","Yozish"],["match","Juftlash"],["list","Ro‘yxat"]]).map(([m,n])=>`<button data-a="mode" data-m="${m}">${n}</button>`).join("")}</div>
     <div class="chips" id="chips"></div>
     <section id="view"></section>
   </main>`;
@@ -208,11 +253,12 @@ function renderUnit(){
 }
 function head(){
   if(!$("um"))return;
+  if(isG(unit)){const us=groupOf(unit),n=us.reduce((s,u)=>s+gsteps(u),0),t=5*us.length;$("um").style.width=100*n/t+"%";$("uc").textContent=`${n} / ${t} qadam`;return}
   const list=WORDS.filter(w=>unit==="all"||w.u===unit),k=list.filter(learned).length;
   $("um").style.width=100*k/list.length+"%";$("uc").textContent=`${k} / ${list.length} yodlandi`;
 }
 function chips(){
-  const el=$("chips");el.hidden=S.mode==="ex"||S.mode==="learn";if(el.hidden)return;
+  const el=$("chips");el.hidden=isG(unit)||S.mode==="ex"||S.mode==="learn";if(el.hidden)return;
   const base=WORDS.filter(w=>unit==="all"||w.u===unit);
   el.innerHTML=[["all","Hammasi"],["t","Asosiy"],["p","Phrasal verbs"],["pp","Predlogli"],["wf","So‘z yasalishi"],["wp","Word patterns"]].map(([c,n])=>`<button data-a="cat" data-c="${c}" aria-pressed="${cat===c}">${n} ${c==="all"?base.length:base.filter(w=>w.c===c).length}</button>`).join("")
     +(["card","test","match"].includes(S.mode)?`<button class="dir" data-a="dir">${S.dir==="en"?"EN → UZ":"UZ → EN"} ⇄</button>`:"");
@@ -223,7 +269,7 @@ function renderView(){
   const tabs=document.querySelector(".tabs");
   tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
   const on=tabs.querySelector('[aria-pressed="true"]');if(on)tabs.scrollLeft=on.offsetLeft-tabs.clientWidth/2+on.clientWidth/2;
-  ({learn:renderLearn,card:renderCard,ex:renderEx,test:renderTest,write:renderWrite,match:renderMatch,list:renderList})[S.mode]();
+  (isG(unit)?{learn:renderGram,ex:renderEx,list:renderSheet}:{learn:renderLearn,card:renderCard,ex:renderEx,test:renderTest,write:renderWrite,match:renderMatch,list:renderList})[S.mode]();
 }
 const tag=w=>`<span class="tag">Unit ${w.u} · ${CATS[w.c]}</span>`;
 const baseHint=w=>w.base?`<span class="hint">${w.base} so‘zidan</span>`:"";
@@ -309,7 +355,6 @@ function pickTest(b){
 }
 
 /* javob tekshirish */
-const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/-/g,"").replace(/[.,!?"“”]/g," ").replace(/\s+/g," ").trim();
 function variants(en){
   const out=new Set();
   [en.replace(/[()]/g,""),en.replace(/\([^)]*\)/g,""),en.replace(/-/g," ")].forEach(s=>{
@@ -334,12 +379,21 @@ function diff(mine,right){
     else if(j<b.length&&(i>=a.length||t[i][j+1]>=t[i+1][j])){y+=`<ins>${esc(b[j])}</ins>`;j++}
     else{x+=`<del>${esc(a[i])}</del>`;i++}}
   return `<span class="diff">Siz: ${x} → To‘g‘ri: ${y}</span>`}
+/* qisqartma va to‘liq shakl teng: didn’t = did not, he’s = he is / he has */
+function forms(v){
+  let s=v.replace(/\bcan't\b|\bcan not\b/g,"cannot").replace(/\bwon't\b/g,"will not").replace(/n't\b/g," not").replace(/'re\b/g," are").replace(/'ve\b/g," have").replace(/'ll\b/g," will").replace(/\bi'm\b/g,"i am"),out=[s];
+  for(const [a,...b] of [["'s"," is"," has"],["'d"," had"," would"]])out=out.flatMap(x=>x.includes(a)?[x,...b.map(y=>x.split(a).join(y))]:[x]);
+  return out}
+const ruleText=it=>{const r=RULES[it.u][it.r];return `<b>${r.n}.</b> ${rich(r.x)}`};
 function correct(it,raw){
   const v=norm(raw);if(!v)return false;
   if(it.k==="w")return variants(it.word.en).has(v);
+  if(isGi(it)){const f=forms(v);return it.ans.some(a=>forms(norm(a)).some(x=>f.includes(x)))}
   if(it.ans.some(a=>norm(a)===v))return true;
   return it.k==="p"&&it.ans.some(a=>norm(it.key.split(" ")[0]+" "+a)===v)}
-function explain(it){
+function explain(it,ok){
+  if(isGi(it))return ok?(it.uz||"Qoida: "+RULES[it.u][it.r].n):ruleText(it);
+
   if(it.k==="t")return it.opts.map(([f,b])=>{const m=meaning(it.u,b);return m?`<b>${f}</b>: ${m}`:`<b>${f}</b>`}).join("<br>");
   if(it.k==="w")return `<b>${it.word.en}</b>: ${it.word.uz}`;
   if(it.k==="wf"){const f=family(it.u,it.base),m=f.find(x=>x[0].replace("(ination)","")===it.ans[0]);return `<b>${it.base} → ${it.ans[0]}</b> (${POS[it.pos]})${m?": "+m[1]:""}`}
@@ -347,6 +401,10 @@ function explain(it){
 function diagnose(it,raw){
   const v=norm(raw),c=norm(it.ans[0]);
   if(!v)return["empty","Javob yozilmagan."];
+  if(isGi(it)){
+    if(it.k==="gc")return["order",`Siz: <b>${esc(raw)}</b>`];
+    if(it.base&&v===norm(it.base))return["form","Fe’lni o‘zgartirmagansiz."];
+    return["gram",it.k==="ga"?"":diff(raw.trim(),it.ans.slice().sort((a,b)=>dist(v,norm(a))-dist(v,norm(b)))[0])]}
   if(it.k==="t")return["meaning",`<b>${esc(raw)}</b> bu gapga mos emas. Ikkala so‘zning ma’nosini solishtiring.`];
   if(it.k==="p"){const verb=it.key.split(" ")[0],hit2=Object.keys(DICT.p).find(k=>!k.includes("|")&&(k===verb+" "+v||k.startsWith(verb+" "+v+" (")||k.startsWith(verb+" "+v+"("))),other=hit2?look("p",it.u,hit2):"";
     return["particle",other?`<b>${verb} ${esc(v)}</b> boshqa ma’noni beradi: ${other}.`:`<b>${verb}</b> fe’li bu ma’noda <b>${it.ans[0]}</b> bilan keladi.`]}
@@ -400,24 +458,24 @@ function openDraft(){const d=drafts()[draftKey()];if(!d||!d.ids||!d.ids.length)r
 
 /* ---------- mashqlar ---------- */
 function startEx(kind){
-  const units=unit==="all"?ORDER:[unit];
+  const units=groupOf(unit),ext=extOf(unit),many=units.length>1;
   const from=k=>units.flatMap(u=>BANK[u][k]);
   let items,title,note="";
-  if(kind==="exam"){items=EXT.flatMap(([k])=>shuffle(from(k).slice()).slice(0,5));title="Imtihon";note="25 ta savol. Maslahat yo‘q, vaqt hisoblanadi."}
-  else{const e=EXT.find(x=>x[0]===kind);items=unit==="all"?shuffle(from(kind).slice()).slice(0,12):from(kind).slice();title=e[2]+". "+e[3];note=e[4]}
+  if(kind==="exam"){items=ext.flatMap(([k])=>shuffle(from(k).slice()).slice(0,5));title="Imtihon";note=items.length+" ta savol. Maslahat yo‘q, vaqt hisoblanadi."}
+  else{const e=ext.find(x=>x[0]===kind);items=many?shuffle(from(kind).slice()).slice(0,12):from(kind).slice();title=e[2]+". "+e[3];note=e[4]}
   session(items,title,note,kind);X.route=kind;openDraft();
 }
 function session(items,title,note,kind){
-  X={items,title,note,kind,t0:Date.now(),checked:false,val:items.map(()=>""),order:items.map(()=>Math.random()<.5),armed:false};
+  X={items,title,note,kind,t0:Date.now(),checked:false,val:items.map(()=>""),order:items.map(()=>Math.floor(Math.random()*6)),armed:false};
 }
 function renderEx(){
   const view=$("view");
   if(!X){
-    const units=unit==="all"?ORDER:[unit],dr=drafts();
-    view.innerHTML=`<p class="hint">Kitobdagi kabi topshiriqlar. Hammasini bajaring, keyin “Tekshirish” tugmasini bosing.</p><div class="exmenu">${EXT.map(([k,,L,name,desc],i)=>{
-      const best=unit==="all"?null:S.best["x"+unit+k],n=unit==="all"?12:units.reduce((s,u)=>s+BANK[u][k].length,0);
+    const units=groupOf(unit),ext=extOf(unit),many=units.length>1,dr=drafts();
+    view.innerHTML=`<p class="hint">${many?"Turli unitlardan aralash savollar.":"Osondan qiyinga."} Hammasini bajaring, keyin “Tekshirish” tugmasini bosing.</p><div class="exmenu">${ext.map(([k,,L,name,desc],i)=>{
+      const best=many?null:S.best["x"+unit+k],n=many?12:units.reduce((s,u)=>s+BANK[u][k].length,0);
       return `<button class="excard tilt" style="--i:${i}" data-a="start" data-k="${k}"><span class="letter">${L}</span><span class="what"><b>${name}</b><small>${desc}</small></span><span class="exbest ${best>=80?"great":""}">${dr[unit+"/"+k]?"Davom etish":best!=null?best+"%":n+" ta"}</span></button>`}).join("")}
-      <button class="excard exam tilt" style="--i:5" data-a="start" data-k="exam"><span class="letter">★</span><span class="what"><b>Imtihon</b><small>Beshala turdan 25 ta aralash savol, vaqt bilan</small></span><span class="exbest">${unit!=="all"&&S.best["x"+unit+"exam"]!=null?S.best["x"+unit+"exam"]+"%":"25 ta"}</span></button></div>`;
+      <button class="excard exam tilt" style="--i:5" data-a="start" data-k="exam"><span class="letter">★</span><span class="what"><b>Imtihon</b><small>Hamma turdan ${5*ext.length} ta aralash savol, vaqt bilan</small></span><span class="exbest">${!many&&S.best["x"+unit+"exam"]!=null?S.best["x"+unit+"exam"]+"%":5*ext.length+" ta"}</span></button></div>`;
     return}
   sheet(view);
 }
@@ -432,21 +490,30 @@ function sheet(view){
     inp.value=X.val[+inp.dataset.i];
     inp.oninput=()=>{X.val[+inp.dataset.i]=inp.value;X.armed=false;counter()};
     inp.onkeydown=e=>{if(e.key!=="Enter")return;e.preventDefault();const all=[...view.querySelectorAll("input[data-i]")],n=all[all.indexOf(inp)+1];if(n)n.focus();else inp.blur()}});
+  X.items.forEach((it,i)=>{if(it.k==="gc")drawBuild(i)});
   counter();
   if(X.checked)paint(false);
   else if(X.kind==="exam"){const tick=()=>{const el=$("xtime");if(el)el.textContent=mmss(Date.now()-X.t0)};tick();clock=setInterval(tick,1000)}
 }
+/* gap tuzish: tanlangan so‘zlar X.val dan tiklanadi */
+function usedToks(i){const t=X.items[i].toks,free=t.map((_,n)=>n);return X.val[i].split(" ").filter(Boolean).map(w=>{const p=free.findIndex(n=>t[n]===w);return p<0?-1:free.splice(p,1)[0]}).filter(n=>n>=0)}
+function drawBuild(i,fresh){const it=X.items[i],used=usedToks(i),off=X.checked?"disabled":"";
+  $("bl"+i).innerHTML=used.map((n,p)=>`<button class="tok ${fresh===n?"drop":""}" data-a="untok" data-i="${i}" data-p="${p}" ${off}>${it.toks[n]}</button>`).join("")+(used.length===it.toks.length?`<span class="dot">${it.end}</span>`:"");
+  $("bk"+i).innerHTML=it.toks.map((w,n)=>`<button class="tok" data-a="tok" data-i="${i}" data-n="${n}" ${used.includes(n)||X.checked?"disabled":""}>${w}</button>`).join("");$("bk"+i).hidden=X.checked}
+function setToks(i,used,fresh){X.val[i]=used.map(n=>X.items[i].toks[n]).join(" ");X.armed=false;FX.sfx.tap();drawBuild(i,fresh);counter()}
 const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function row(it,i,mixed){
   const [pre,post=""]=it.text.split("_"),cap=s=>/^[“"]?$/.test(pre.trim())?s[0].toUpperCase()+s.slice(1):s;
   let slot,extra="";
-  if(it.k==="t"){const o=X.order[i]?[1,0]:[0,1];slot=`<span class="slot" id="sl${i}">${X.val[i]?cap(X.val[i]):""}</span>`;
+  if(it.k==="gc"){slot=`<span class="build" id="bl${i}"></span>`;extra=`<div class="bank" id="bk${i}"></div>`}
+  else if(it.opts){const n=it.opts.length,s=+X.order[i],o=it.opts.map((_,j)=>(j+s)%n);if(n>2&&s>2)o.reverse();slot=`<span class="slot" id="sl${i}">${X.val[i]?cap(X.val[i]):""}</span>`;
     extra=`<div class="pick">${o.map(n=>`<button data-a="opt" data-i="${i}" data-o="${n}" aria-pressed="${X.val[i]===it.opts[n][0]}">${it.opts[n][0]}</button>`).join("")}</div>`}
-  else{const len=it.k==="w"?18:it.k==="wf"?14:8;slot=`<input data-i="${i}" id="in${i}" style="width:${len}ch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${i+1}-gap javobi">`;
-    if(it.k==="wf")extra=`<span class="base">${it.base}</span>`}
+  else{const len=it.k==="w"?18:it.k==="gd"?22:it.k==="gb"?17:it.k==="wf"?14:8;slot=`<input data-i="${i}" id="in${i}" style="width:${len}ch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${i+1}-gap javobi">`;
+    if(it.base||it.k==="gd"&&it.key)extra=`<span class="base ${isGi(it)&&it.base?"low":""}">${it.base||it.key}</span>`}
   const label=it.k==="w"?"Inglizchasini yozing":SKILL[it.k];
   return `<li class="it" data-i="${i}" style="--i:${Math.min(i,12)}"><span class="n">${i+1}</span><div class="body">
     ${mixed?`<span class="kind">Unit ${it.u} · ${label}</span>`:""}
+    ${it.first?`<p class="first">${it.first}</p>`:""}${it.k==="gc"?`<p class="uzs">${it.uz}</p>`:""}
     <p class="sent">${pre}${slot}${post}</p>${it.k==="w"?`<span class="mask">${mask(it.word.en)}</span>`:""}${extra}
     ${X.kind!=="exam"&&it.k!=="w"&&it.k!=="t"?`<button class="hintb" data-a="hint" data-i="${i}">Maslahat</button>`:""}
     <div class="fbk"></div></div></li>`;
@@ -477,19 +544,23 @@ function paint(animate){
     li.classList.add(ok?"ok":"no");if(animate)li.classList.add("reveal");
     li.querySelectorAll("input,.pick button").forEach(el=>{el.disabled=true});
     const h=li.querySelector(".hintb");if(h)h.remove();
-    if(it.k==="t")li.querySelectorAll(".pick button").forEach(b=>{const f=it.opts[+b.dataset.o][0];if(f===it.ans[0])b.classList.add("right");else if(f===X.val[i])b.classList.add("wrong")});
-    const answer=it.k==="w"?it.word.en:it.ans.join(" / ");
-    li.querySelector(".fbk").innerHTML=`<div class="verdict">${ok?TICK:CROSS}<span>${ok?"To‘g‘ri":why[0]==="empty"?"Javob: <b>"+answer+"</b>":"Noto‘g‘ri. Javob: <b>"+answer+"</b>"}</span>${!ok&&why[0]!=="empty"?`<span class="errtag">${ERR[why[0]]}</span>`:""}</div>${!ok&&why[0]!=="empty"?`<p class="why">${why[1]}</p>`:""}<p class="mean">${explain(it)}</p>`});
+    if(it.k==="gc")drawBuild(i);if(it.opts)li.querySelectorAll(".pick button").forEach(b=>{const f=it.opts[+b.dataset.o][0];if(f===it.ans[0])b.classList.add("right");else if(f===X.val[i])b.classList.add("wrong")});
+    const answer=it.k==="w"?it.word.en:it.ans.slice(0,isGi(it)?2:9).join(" / ");
+    li.querySelector(".fbk").innerHTML=`<div class="verdict">${ok?TICK:CROSS}<span>${ok?"To‘g‘ri":why[0]==="empty"?"Javob: <b>"+answer+"</b>":"Noto‘g‘ri. Javob: <b>"+answer+"</b>"}</span>${!ok&&why[0]!=="empty"?`<span class="errtag">${ERR[why[0]]}</span>`:""}</div>${!ok&&why[1]&&why[0]!=="empty"?`<p class="why">${why[1]}</p>`:""}<p class="mean">${explain(it,ok)}</p>`});
   document.querySelector(".bar").hidden=true;
   const n=X.items.length,p=100*X.score/n,wrong=n-X.score,by={},types={};
   X.items.forEach((it,i)=>{const k=it.k==="w"?it.word.c:it.k;by[k]=by[k]||[0,0];by[k][1]++;if(X.res[i].ok)by[k][0]++;else types[X.res[i].why[0]]=(types[X.res[i].why[0]]||0)+1});
+  /* grammatikada eng ko‘p xato qilingan qoidaga qaytaramiz */
+  const rc={};X.items.forEach((it,i)=>{if(isGi(it)&&!X.res[i].ok)rc[it.r]=(rc[it.r]||0)+1});
+  const weakRule=Object.entries(rc).sort((a,b)=>b[1]-a[1])[0];
+  const lessonKey=!unit||unit==="all"||unit==="gram"?"":isG(unit)?"r"+(weakRule?weakRule[0]:0):VK.includes(X.kind)?X.kind:"";
   const worst=Object.entries(types).sort((a,b)=>b[1]-a[1]);
   $("xtime").textContent=X.kind==="exam"?"Vaqt "+mmss(X.ms):"";
   $("xsum").innerHTML=`<div class="panel pop"><div class="score">${ring(p,`<span id="sc">${X.score}</span>/${n}`,p>=80?"great":"")}</div>
     <h2>${p===100?"Mukammal! Birorta xato yo‘q":p>=80?"Zo‘r natija":p>=50?"Yaxshi, lekin hali ishlash kerak":"Bu mavzuni takrorlash kerak"}</h2>
     ${Object.keys(by).length>1?`<div class="bars">${Object.entries(by).map(([k,[r,t]])=>bar(SKILL[k],100*r/t,r+"/"+t)).join("")}</div>`:""}
     ${worst.length?`<p>Eng ko‘p xato turi: <b>${ERR[worst[0][0]].toLowerCase()}</b> (${worst[0][1]} ta). Pastda har bir xato tushuntirilgan.</p>`:""}
-    <div class="row-btns">${wrong?`<button class="btn signal" data-a="fix">${wrong} ta xatoni qayta ishlash</button>`:""}<button class="btn" data-a="redoex">Boshidan yechish</button>${unit&&unit!=="all"&&LESSON[unit]&&SKILL[X.kind]?`<button class="btn" data-a="lesson" data-k="${X.kind}">Darsni qayta o‘qish</button>`:""}${X.kind==="weak"?'<a class="btn" href="#tahlil">Tahlilga qaytish</a>':'<button class="btn" data-a="exmenu">Boshqa mashq</button>'}</div></div>`;
+    <div class="row-btns">${wrong?`<button class="btn signal" data-a="fix">${wrong} ta xatoni qayta ishlash</button>`:""}<button class="btn" data-a="redoex">Boshidan yechish</button>${lessonKey?`<button class="btn" data-a="lesson" data-k="${lessonKey}">${isG(unit)&&wrong?"Qoidani takrorlash":"Darsni qayta o‘qish"}</button>`:""}${X.kind==="weak"?'<a class="btn" href="#tahlil">Tahlilga qaytish</a>':'<button class="btn" data-a="exmenu">Boshqa mashq</button>'}</div></div>`;
   if(animate)FX.count($("sc"),X.score);
 }
 const bar=(label,p,val)=>`<div class="hbar"><span>${label}</span><span class="track"><i style="width:${Math.max(p,1.5)}%"></i></span><b>${val}</b></div>`;
@@ -544,9 +615,9 @@ function rows(){
 const sub=(title,desc)=>`<header class="uhead u" style="--h:262"><div class="in"><div class="nav"><a class="btn" href="#home">← Bosh sahifa</a><div>${soundBtn()}</div></div><div class="title"><div><h1>${title}</h1><p>${desc}</p></div></div></div></header>`;
 function renderStats(){
   const all=totals(),miss=missList(),known=WORDS.filter(learned).length;
-  const skills=Object.keys(SKILL).map(k=>({k,...totals((u,x)=>x===k)}));
+  const rowsOf=[[GORDER,GK],[ORDER,VK]],skills=GK.concat(VK).map(k=>({k,...totals((u,x)=>x===k)}));
   const tried=skills.filter(s=>s.n>=3).sort((a,b)=>a.p-b.p);
-  const cells=[];ORDER.forEach(u=>Object.keys(SKILL).forEach(k=>{const t=totals((a,b)=>a===u&&b===k);if(t.n>=3&&t.p<100)cells.push({u,k,...t})}));
+  const cells=[];rowsOf.forEach(([us,ks])=>us.forEach(u=>ks.forEach(k=>{const t=totals((a,b)=>a===u&&b===k);if(t.n>=3&&t.p<100)cells.push({u,k,...t})})));
   cells.sort((a,b)=>a.p-b.p||b.w-a.w);
   const errs=Object.entries(S.err).filter(([k])=>ERR[k]).sort((a,b)=>b[1]-a[1]),emax=errs.length?errs[0][1]:1;
   const advice=!all.n?`<p>Hali javob yo‘q. Istalgan unitda mashq bajaring, shunda bu yerda qaysi joy oqsayotgani ko‘rinadi.</p><a class="btn signal" href="#unit-${S.last}">Unit ${S.last} dan boshlash</a>`
@@ -562,9 +633,9 @@ function renderStats(){
     <section class="card"><h2>Birinchi navbatda</h2>${advice}</section>
     <section class="card"><h2>Ko‘nikmalar bo‘yicha aniqlik</h2><div class="bars">${skills.map(s=>bar(SKILL[s.k],s.p||0,s.n?s.p+"%":"–")).join("")}</div></section>
     <section class="card"><h2>Unitlar xaritasi</h2><p class="hint">Katakdagi raqam to‘g‘ri javoblar foizi. Rang qancha to‘q bo‘lsa, xato shuncha ko‘p. Katakni bosing va o‘sha mashqni oching.</p>
-      <div class="scroll"><table class="heat"><thead><tr><th scope="col">Unit</th>${Object.keys(SKILL).map(k=>`<th scope="col">${SHORT[k]}</th>`).join("")}</tr></thead><tbody>${ORDER.map(u=>`<tr><th scope="row">${u}</th>${Object.keys(SKILL).map(k=>{const t=totals((a,b)=>a===u&&b===k),e=t.n?100-t.p:0;return `<td><button data-a="drill" data-u="${u}" data-k="${k}" style="--e:${Math.round(e*.5)}%" class="${t.n?(e>=55?"hot":""):"none"}" title="Unit ${u}, ${SKILL[k]}: ${t.n?t.r+" / "+t.n+" to‘g‘ri":"hali yechilmagan"}">${t.n?t.p:"–"}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div></section>
+      ${rowsOf.map(([us,ks],n)=>`<h3>${n?"So‘zlar":"Grammatika"}</h3><div class="scroll"><table class="heat"><thead><tr><th scope="col">Unit</th>${ks.map(k=>`<th scope="col">${SHORT[k]}</th>`).join("")}</tr></thead><tbody>${us.map(u=>`<tr><th scope="row">${u}</th>${ks.map(k=>{const t=totals((a,b)=>a===u&&b===k),e=t.n?100-t.p:0;return `<td><button data-a="drill" data-u="${u}" data-k="${k}" style="--e:${Math.round(e*.5)}%" class="${t.n?(e>=55?"hot":""):"none"}" title="Unit ${u}, ${SKILL[k]}: ${t.n?t.r+" / "+t.n+" to‘g‘ri":"hali yechilmagan"}">${t.n?t.p:"–"}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>`).join("")}</section>
     ${errs.length?`<section class="card"><h2>Xato turlari</h2><div class="bars">${errs.map(([k,n])=>bar(ERR[k],100*n/emax,n)).join("")}</div></section>`:""}
-    <section class="card"><h2>Ko‘p xato qilinganlar</h2>${miss.length?`<ul class="misses">${miss.slice(0,12).map(([id,m])=>{const it=itemOf(id);return `<li><span>${it.k==="w"?`<b>${it.word.en}</b>: ${it.word.uz}`:it.text.replace("_",`<b>${it.ans[0]}</b>`)}</span><em>${m[0]}×</em></li>`}).join("")}</ul><a class="btn signal" href="#xatolar">Shu xatolarni mashq qilish</a>`:"<p>Xatolar ro‘yxati bo‘sh. Bitta savolni ketma-ket ikki marta to‘g‘ri topsangiz, u ro‘yxatdan chiqadi.</p>"}</section>
+    <section class="card"><h2>Ko‘p xato qilinganlar</h2>${miss.length?`<ul class="misses">${miss.slice(0,12).map(([id,m])=>{const it=itemOf(id);return `<li><span>${it.k==="w"?`<b>${it.word.en}</b>: ${it.word.uz}`:(it.first?it.first+" → ":"")+it.text.replace("_",`<b>${it.ans[0]}</b>`)}</span><em>${m[0]}×</em></li>`}).join("")}</ul><a class="btn signal" href="#xatolar">Shu xatolarni mashq qilish</a>`:"<p>Xatolar ro‘yxati bo‘sh. Bitta savolni ketma-ket ikki marta to‘g‘ri topsangiz, u ro‘yxatdan chiqadi.</p>"}</section>
     <div class="foot"><span id="sync">${sync.text()}</span><button class="link" data-a="reset">Natijani o‘chirish</button></div></main>`;
   app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n));
 }
@@ -602,14 +673,48 @@ function learnPage(view,intro,secs,end){
 }
 function drawStep(){
   const {view,intro,secs,end,i}=lesson,[id,title,lead,html,k]=secs[i],last=i===secs.length-1,name=s=>s[5]||s[1];
-  lesson.mini=unit!=="all"&&k?miniFor(k):[];
+  lesson.mini=secs[i][6]?ruleMini(secs[i][6]):unit!=="all"&&k?miniFor(k):[];lesson.sl=null;
   view.innerHTML=`<div class="learn"><nav class="steps" aria-label="Dars qadamlari">${secs.map((s,n)=>`<button data-a="step" data-n="${n}" class="${n<i?"done":""}" ${n===i?'aria-current="step"':""} aria-label="${n+1}-qadam: ${name(s)}"><i></i><span>${name(s)}</span></button>`).join("")}</nav>
-  <div class="stepbody slide"><section class="sec" id="sec-${id}"><p class="stepno">${i+1}-qadam, jami ${secs.length} ta</p><h2>${title}</h2>${i===0?`<p class="intro">${intro}</p>`:""}${lead?`<p class="lead">${lead}</p>`:""}${html}
+  <div class="stepbody ${lesson.back?"fromleft":"fromright"}"><section class="sec" id="sec-${id}"><p class="stepno">${i+1}-qadam, jami ${secs.length} ta</p><h2>${title}</h2>${i===0?`<p class="intro">${intro}</p>`:""}${lead?`<p class="lead">${lead}</p>`:""}${typeof html==="function"?html():html}
   ${lesson.mini.length?`<div class="mini2"><h3>Tez tekshiruv</h3>${lesson.mini.map((q,n)=>`<div class="mq"><p>${q.ask}</p><div class="pick">${q.opts.map((o,m)=>`<button data-a="mini" data-q="${n}" data-o="${m}">${o}</button>`).join("")}</div></div>`).join("")}</div>`:""}</section>
   ${last?end:`<div class="stepnav">${i?'<button class="btn" data-a="step" data-n="'+(i-1)+'">Orqaga</button>':""}<button class="btn signal" data-a="step" data-n="${i+1}">Keyingisi: ${name(secs[i+1])}</button></div>`}
   ${k?`<div class="more">${drillBtn(k)}</div>`:""}</div></div>`;
+  if(lesson.sl)drawSlide(0);
 }
-function goStep(n){if(!lesson)return;lesson.i=n;S.step[unit]=n;local();drawStep();lesson.view.scrollIntoView({block:"start"})}
+function goStep(n){if(!lesson)return;lesson.back=n<lesson.i;lesson.i=n;S.step[unit]=n;local();drawStep();lesson.view.scrollIntoView({block:"start"})}
+
+/* bitta ekranda bitta narsa: varaqlanadigan kartalar. it: [sarlavha, tarjima, ichi, yopiqmi] */
+const slides=(items,hide)=>()=>{lesson.sl={items,hide,i:0,all:false};return '<div class="sl" id="sl"></div>'};
+function drawSlide(dir){
+  const s=lesson.sl,el=$("sl");if(!s||!el)return;const n=s.items.length;
+  const more=`<button class="link" data-a="slall">${s.all?"Bittadan ko‘rish":`Hammasini ro‘yxatda ko‘rish`}</button>`;
+  if(s.all){el.innerHTML=`<div class="lrows">${s.items.map(([h,t,b])=>fold(h,t,b)).join("")}</div>${more}`;return}
+  const [h,t,b]=s.items[s.i];
+  el.innerHTML=`<div class="slcard ${dir<0?"fromleft":dir>0?"fromright":""}" ${n>1?'data-swipe="1"':""}><p class="slh">${h}</p>${t?`<p class="slt">${t}</p>`:""}${s.hide?`<button class="btn" data-a="slshow">Javobni ko‘rish</button><div class="slb" hidden>${b}</div>`:`<div class="slb">${b}</div>`}</div>
+  <div class="slnav"><button class="btn icon" data-a="sl" data-d="-1" aria-label="Oldingisi" ${s.i?"":"disabled"}>‹</button><span class="sldots" aria-hidden="true">${s.items.map((_,j)=>`<i class="${j===s.i?"on":j<s.i?"was":""}"></i>`).join("")}</span><span class="sln">${s.i+1}/${n}</span><button class="btn icon" data-a="sl" data-d="1" aria-label="Keyingisi" ${s.i<n-1?"":"disabled"}>›</button></div>${more}`;
+  const c=el.querySelector("[data-swipe]");let x0=null;
+  if(c){c.onpointerdown=e=>{x0=e.clientX};c.onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>50)moveSlide(d<0?1:-1)};c.onpointercancel=()=>{x0=null}}}
+function moveSlide(d){const s=lesson&&lesson.sl;if(!s||s.all||!s.items[s.i+d])return;s.i+=d;FX.sfx.flip();drawSlide(d)}
+
+/* ---------- grammatika darsi ---------- */
+const formula=f=>{const m=f.match(/^([+\-?]): (.*)$/),body=m?m[2]:f;let n=0;
+  return `<div class="fm">${m?`<span class="sign s${m[1]==="+"?"p":m[1]==="-"?"n":"q"}">${m[1]==="-"?"–":m[1]}</span>`:""}${body.split(" + ").map((p,i)=>`${i?'<span class="plus">+</span>':""}<span class="fp ${p.includes("*")?"key":""}" style="--i:${n++}">${rich(p)}</span>`).join("")}</div>`};
+const formulas=r=>`<div class="fms">${r.f.map(formula).join("")}</div>`;
+function visual(v){
+  const lines=v[1].split("\n").map(l=>l.split("|"));let n=0;
+  const words=s=>rich(s).split(/(<b>.*?<\/b>)|\s+/).filter(Boolean).map(w=>`<span class="tw" style="--i:${n++}">${w}</span>`).join(" ");
+  const body=v[0]==="tl"?`<div class="tl"><div class="axis"><span>o‘tmish</span><span class="now">hozir</span><span>kelajak</span></div>${lines.map(([t,m,ex],j)=>`<div class="tlrow"><b>${t}</b><div class="track2">${m[0]==="d"?m.slice(1).split(",").map((x,i)=>`<i class="pt" style="left:${x}%;--i:${i+j*4}"></i>`).join(""):(([a,b])=>`<i class="span" style="left:${a}%;width:${b-a}%;--i:${j*4}"></i>`)(m.slice(1).split("-"))}</div>${example(ex)}</div>`).join("")}</div>`
+    :(([a,b,note])=>`<div class="tf"><p class="tfa">${rich(a)}</p><span class="tfar" aria-hidden="true">↓</span><p class="tfb">${words(b)}</p><p class="tr">${note}</p></div>`)(lines[0]);
+  return `<div class="visual" id="vis">${body}<button class="link" data-a="replay">Qayta ko‘rsatish</button></div>`}
+const ruleMini=r=>r.q.map(q=>{const [s,...o]=q.split(">");return{ask:`<b>${esc(s).replace("_","___")}</b>`,ans:o[0],opts:shuffle(o.slice())}});
+function renderGram(){
+  const g=GR[unit],rs=RULES[unit];
+  learnPage($("view"),g.i,[["idea","Asosiy g‘oya","",visual(g.v),""]].concat(rs.map((r,n)=>["r"+n,r.n,"",`${formulas(r)}<p class="gx">${rich(r.x)}</p><div class="exs">${r.ex.map(example).join("")}</div>`,"",r.n,r]))
+    .concat([["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin javobini oching.",errSlides(g.e),""]]),lessonEnd(false))}
+const errSlides=t=>slides(t.split("\n").map(l=>{const [bad,ok,why]=l.split("|");return[rich(bad),"",`<p class="good">${TICK}<span>${rich(ok)}</span></p><p>${rich(why)}</p>`]}),true);
+const lessonEnd=cards=>`<div class="panel lend"><h2>${S.read[unit]?"Bu darsni o‘qigansiz":"Dars tugadi"}</h2><p>Endi mashqlarda sinab ko‘ring.</p><div class="row-btns"><button class="btn signal" data-a="learned">${S.read[unit]?"Mashqlarga o‘tish":"Tugatdim, mashqlarga o‘tish"}</button><button class="btn" data-a="mode" data-m="${cards?"card":"list"}">${cards?"Kartochkalar":"Qisqacha qoidalar"}</button></div></div>`;
+/* hamma qoida bitta sahifada */
+function renderSheet(){$("view").innerHTML=`<p class="hint">Mashqdan oldin tez eslab olish uchun.</p>${RULES[unit].map((r,n)=>`<section class="gs slide" style="--i:${n}"><h3>${r.n}</h3>${formulas(r)}<p>${rich(r.x)}</p></section>`).join("")}<button class="btn signal center" data-a="mode" data-m="ex">Mashqlarga o‘tish</button>`}
 
 /* tez tekshiruv savollari dars matnidan tuziladi */
 const some=(a,n)=>shuffle(a.slice()).slice(0,n);
@@ -641,25 +746,24 @@ function pickMini(b){
 function renderLearn(){
   const view=$("view");
   if(unit==="all"){renderGuide(view);return}
-  const L=LESSON[unit],of=c=>WORDS.filter(w=>w.u===unit&&w.c===c),box=h=>`<div class="lrows">${h}</div>`;
-  const list=c=>{const ex=L[c].split("\n");return box(of(c).map((w,i)=>fold(w.en,w.uz,example(ex[i]),!i)).join(""))};
+  const L=LESSON[unit],of=c=>WORDS.filter(w=>w.u===unit&&w.c===c);
+  const list=c=>{const ex=L[c].split("\n");return slides(of(c).map((w,i)=>[w.en,w.uz,example(ex[i])]))};
   const wpx=L.wp.split("\n"),groups={};
   of("wp").forEach((w,i)=>(groups[prepOf(w.en)]??=[]).push([w,wpx[i]]));
-  const patterns=box(Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([p,g],i)=>fold(p,g.map(([w])=>w.en.replace(/\([^)]*\) ?/g,"").replace(/ (sb|sth)\b/g,"").split(" ").filter(t=>t!==p).join(" ")).join(", "),`<ul class="pl">${g.map(([w,x])=>`<li><b>${w.en}</b> <span class="tr">${w.uz}</span><span class="pe">${rich(x)}</span></li>`).join("")}</ul>`,!i)).join(""));
-  const famList=UNITS[unit].wf.split("\n").map(line=>{const [b,...d]=line.split("|").map(cut);return fold(b[0],b[1],`<ul class="pl">${d.map(([en,uz])=>`<li><b>${affix(b[0],en)}</b> <span class="tr">${uz}</span></li>`).join("")}</ul>`)}).join("");
-  const fams=box(fold("So‘z oilalari",UNITS[unit].wf.split("\n").length+" ta oila, bosib ko‘ring",`<div class="nest">${famList}</div>`));
-  const diffs=box(L.d.split("\n").map((l,i)=>{const [t,why,ex]=l.split("|");return fold(t,"",`<p>${rich(why)}</p>${ex.split("~").map(example).join("")}`,!i)}).join(""));
-  const errs=box(L.e.split("\n").map(l=>{const [bad,ok,why]=l.split("|");return fold(rich(bad),"",`<p class="good">${TICK}<span>${rich(ok)}</span></p><p>${rich(why)}</p>`)}).join(""));
+  const patterns=slides(Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([p,g])=>[p,g.map(([w])=>w.en.replace(/\([^)]*\) ?/g,"").replace(/ (sb|sth)\b/g,"").split(" ").filter(t=>t!==p).join(" ")).join(", "),`<ul class="pl">${g.map(([w,x])=>`<li><b>${w.en}</b> <span class="tr">${w.uz}</span><span class="pe">${rich(x)}</span></li>`).join("")}</ul>`]));
+  const famList=UNITS[unit].wf.split("\n").map(line=>{const [b,...d]=line.split("|").map(cut);return [b[0],b[1],`<ul class="pl">${d.map(([en,uz])=>`<li><b>${affix(b[0],en)}</b> <span class="tr">${uz}</span></li>`).join("")}</ul>`]});
+  const fams=slides(famList);
+  const diffs=slides(L.d.split("\n").map((l,i)=>{const [t,why,ex]=l.split("|");return [t,"",`<p>${rich(why)}</p>${ex.split("~").map(example).join("")}`]}));
   const story=`<div class="story"><p class="sten">${rich(L.s[0])}</p><p class="stuz" id="stuz" hidden>${rich(L.s[1])}</p><div class="row-btns">${canSpeak?`<button class="btn" data-a="row-say" data-w="${esc(plain(L.s[0]))}">${SPK}Tinglash</button>`:""}<button class="btn" data-a="sttr" aria-expanded="false" aria-controls="stuz">Tarjimasini ko‘rsatish</button></div></div>`;
   learnPage(view,L.i,[
     ["story","Hikoya","Ajratilgan so‘zlar ma’nosini gapdan topib ko‘ring.",story],
-    ["t","Adashtirmang","O‘xshash so‘zlar. Bosing va farqini ko‘ring.",diffs,"t"],
-    ["p","Phrasal verbs","Avval ma’nosini o‘qing, bosing va misolni ko‘ring.",list("p"),"p"],
+    ["t","Adashtirmang","O‘xshash so‘zlar va ularning farqi.",diffs,"t"],
+    ["p","Phrasal verbs","Bittadan varaqlang, misolni ovoz chiqarib o‘qing.",list("p"),"p"],
     ["pp","Predlogli iboralar","Tayyor birikmalar, butun holda yodlang.",list("pp"),"pp"],
-    ["wf","So‘z yasalishi","Qo‘shimcha so‘z turkumini o‘zgartiradi.",rules(L.w)+fams,"wf"],
+    ["wf","So‘z yasalishi","Qo‘shimcha so‘z turkumini o‘zgartiradi.",()=>`<div class="lrows">${fold("Qo‘shimchalar qoidasi","bosib oching",rules(L.w))}</div>`+fams(),"wf"],
     ["wp","Word patterns","Qaysi so‘z qaysi predlog bilan keladi?",patterns,"wp"],
-    ["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin bosib tekshiring.",errs,""]
-  ],`<div class="panel lend"><h2>${S.read[unit]?"Bu darsni o‘qigansiz":"Dars tugadi"}</h2><p>Endi mashqlarda sinab ko‘ring.</p><div class="row-btns"><button class="btn signal" data-a="learned">${S.read[unit]?"Mashqlarga o‘tish":"Tugatdim, mashqlarga o‘tish"}</button><button class="btn" data-a="mode" data-m="card">Kartochkalar</button></div></div>`);
+    ["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin javobini oching.",errSlides(L.e),""]
+  ],lessonEnd(true));
 }
 function renderGuide(view){
   const ph=`<div class="lrows">${[
@@ -710,27 +814,27 @@ const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
   clearTimeout(timer);clearInterval(clock);flying=false;
   const h=location.hash,r=parse(),soft=same(r);
-  if(r&&!r.mode){r.mode=r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
+  if(r&&!r.mode){r.mode=r.u==="gram"?"ex":isG(r.u)?(S.read[r.u]?"ex":"learn"):r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
   track();
   if(soft){window.scrollTo(0,0);applyMode(r);renderView();return}
   if(stopSky){stopSky();stopSky=null}
   if(r){
     const u=r.u;
-    unit=u;page="unit";cat=pending&&pending.cat||"all";find=pending&&pending.find||"";pending=null;if(u!=="all"){S.last=u;lastUnit=u}
+    unit=u;page="unit";cat=pending&&pending.cat||"all";find=pending&&pending.find||"";pending=null;if(typeof u==="number"){S.last=u;lastUnit=u}
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
     unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":"home";
     if(page==="stats")renderStats();else if(page==="weak")renderWeak();else{renderHome();
-      const ico=app.querySelector(`.ucard[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
+      const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   window.scrollTo(0,0);
 }
 const MODES=["learn","card","ex","test","write","match","list"];
-function parse(){const m=location.hash.match(/^#unit-(\d+|all)(?:\/([a-z]+))?(?:\/([a-z]+))?$/);if(!m)return null;
-  const u=m[1]==="all"?"all":+m[1];if(u!=="all"&&!UNITS[u])return null;
-  const mode=MODES.includes(m[2])?m[2]:null;
-  return{u,mode,kind:mode==="ex"&&(SKILL[m[3]]||m[3]==="exam")?m[3]:null}}
+function parse(){const m=location.hash.match(/^#unit-(\d+|all|gram)(?:\/([a-z]+))?(?:\/([a-z]+))?$/);if(!m)return null;
+  const u=/\d/.test(m[1])?+m[1]:m[1];if(typeof u==="number"&&!ALL.includes(u)||u==="gram"&&!GORDER.length)return null;
+  const ok=u==="gram"?["ex"]:isG(u)?["learn","ex","list"]:MODES,mode=ok.includes(m[2])?m[2]:null;
+  return{u,mode,kind:mode==="ex"&&((isG(u)?GK:VK).includes(m[3])||m[3]==="exam")?m[3]:null}}
 const same=r=>!!r&&page==="unit"&&unit===r.u&&!pending;
 function applyMode(r){
   S.mode=r.mode;local();
@@ -748,7 +852,7 @@ function navigate(){
 function go(target,opts){pending=opts||null;if(location.hash===target)navigate();else location.hash=target}
 let armed=null;
 app.addEventListener("click",e=>{
-  const card=e.target.closest("a.ucard");
+  const card=e.target.closest("a.urow");
   if(card){app.querySelectorAll(".ico").forEach(i=>i.style.viewTransitionName="");const i=card.querySelector(".ico");if(i)i.style.viewTransitionName="uico"}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
   if(a==="flip")flip();
@@ -760,7 +864,7 @@ app.addEventListener("click",e=>{
   else if(a==="redo"){pool().forEach(w=>unknow(K(w)));save();reset();renderView()}
   else if(a==="mode")at(b.dataset.m);
   else if(a==="install"){const ev=installEvent;if(ev){installEvent=null;ev.prompt()}else guide()}
-  else if(a==="first")go("#unit-3/test",{cat:"t"});
+  else if(a==="first")go("#unit-1/learn");
   else if(a==="cat"){cat=b.dataset.c;quiz=typ=M=null;newBatch();renderView()}
   else if(a==="dir"){S.dir=S.dir==="en"?"uz":"en";local();quiz=typ=M=null;newBatch();renderView()}
   else if(a==="pick")pickTest(b);
@@ -776,6 +880,7 @@ app.addEventListener("click",e=>{
   else if(a==="opt"){const i=+b.dataset.i,it=X.items[i],f=it.opts[+b.dataset.o][0];if(X.checked)return;X.val[i]=f;X.armed=false;FX.sfx.tap();
     b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
     const pre=it.text.split("_")[0].trim(),sl=$("sl"+i);sl.textContent=/^[“"]?$/.test(pre)?f[0].toUpperCase()+f.slice(1):f;sl.classList.remove("drop");void sl.offsetWidth;sl.classList.add("drop");counter()}
+  else if(a==="hint"&&isGi(X.items[+b.dataset.i])){b.innerHTML=ruleText(X.items[+b.dataset.i]);b.classList.add("shown")}
   else if(a==="hint"){const it=X.items[+b.dataset.i];const m=it.k==="wf"?(family(it.u,it.base).find(x=>x[0].replace("(ination)","")===it.ans[0])||[])[1]:look(it.k,it.u,it.key);
     b.textContent=it.k==="wf"?`${POS[it.pos]} kerak. Ma’nosi: ${m||"?"}`:`Ma’nosi: ${m||"?"}`;b.classList.add("shown")}
   else if(a==="check")check();
@@ -786,6 +891,14 @@ app.addEventListener("click",e=>{
   else if(a==="lex"){if(X&&X.checked)X=null;at("ex",b.dataset.k)}
   else if(a==="lesson"){jumpTo=b.dataset.k;at("learn")}
   else if(a==="step")goStep(+b.dataset.n);
+  else if(a==="sl")moveSlide(+b.dataset.d);
+  else if(a==="slall"){lesson.sl.all=!lesson.sl.all;drawSlide(0)}
+  else if(a==="slshow"){b.hidden=true;b.nextElementSibling.hidden=false;FX.sfx.flip()}
+  else if(a==="replay"){const v=$("vis"),c=v.cloneNode(true);v.replaceWith(c);FX.sfx.tap()}
+  else if(a==="tok"&&!X.checked){const i=+b.dataset.i,n=+b.dataset.n;setToks(i,usedToks(i).concat(n),n)}
+  else if(a==="untok"&&!X.checked){const i=+b.dataset.i,u=usedToks(i);u.splice(+b.dataset.p,1);setToks(i,u)}
+  else if(a==="view"){S.view=b.dataset.v;local();drawPath()}
+  else if(a==="stage"){if(S.view!=="path"&&S.view){S.view="path";drawPath()}const d=$("st"+b.dataset.n);d.open=true;d.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"center"})}
   else if(a==="mini")pickMini(b);
   else if(a==="sttr"){const t=$("stuz");t.hidden=!t.hidden;b.setAttribute("aria-expanded",!t.hidden);b.textContent=t.hidden?"Tarjimasini ko‘rsatish":"Tarjimasini yashirish"}
   else if(a==="learned"){S.step[unit]=0;if(!S.read[unit]){S.read[unit]=Date.now();save();FX.confetti();FX.sfx.win();toast("Unit "+unit+" darsi o‘qildi")}at("ex")}
