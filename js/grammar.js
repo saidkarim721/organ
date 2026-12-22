@@ -25,7 +25,7 @@ I _ this song! Turn it up.|love|am loving/loves|3
 Where’s Kamola? She _ her hair at the moment.|is washing|washes/wash|2
 What _ about our plan? Is it good?|do you think|are you thinking/you think|4
 Our teacher _ us homework on Fridays.|doesn’t give|isn’t giving/doesn’t gives|1
-We _ a great time here on the beach!|are having|have/has|4`,
+Look! We _ a great time on the beach right now.|are having|have/has|4`,
 b:`My grandmother _ us every Saturday.|visits|visit|1
 Listen! Someone _ at the door.|is knocking|knock|2
 How often _ your teeth?|do you brush|you / brush|1
@@ -104,9 +104,9 @@ Don’t wash the cups. I’ve _ done them.|already|yet/ever|3`,
 b:`I _ to him since Monday.|haven’t spoken/have not spoken|not / speak|1
 She _ three books by this author so far.|has read|read|1
 We _ this house in 2010.|bought|buy|5
-It _ all day and the streets are wet.|has been raining|rain|4
+It _ all day and the streets are wet.|has been raining/has rained|rain|4
 _ your lunch yet?|Have you eaten/Have you had|you / eat|3
-I’m sorry I’m late. How long _?|have you been waiting|you / wait|4
+I’m sorry I’m late. How long _?|have you been waiting/have you waited|you / wait|4
 My cousins _ in three different countries so far.|have lived|live|1
 My uncle _ to Canada two years ago.|moved|move|5`,
 c:`I have never been to Paris.=Men hech qachon Parijda bo‘lmaganman.|1
@@ -141,7 +141,7 @@ b:`The room was clean because Lola _ it.|had tidied|tidy|1
 I was nervous because I _ a speech before.|had never given|never / give|1
 By the time we got to the station, the train _.|had gone|go|2
 They _ for an hour when it started to rain.|had been playing|play|3
-After I _ my homework, I went out.|had done|do|2
+After I _ my homework, I went out.|had done/did|do|2
 He failed because he _ enough.|hadn’t studied/had not studied/hadn’t been studying/had not been studying|not / study|1
 How long _ before the taxi came?|had you been waiting|you / wait|3
 She told me that she _ her phone.|had broken|break|1`,
@@ -176,7 +176,7 @@ She has bought paint. She _ her room.|is going to paint|paints/will to paint|2
 Don’t go out until it _ raining.|stops|will stop/stopped|4`,
 b:`I promise I _ you tomorrow.|will help|help|1
 I’ll give him the message when he _.|comes/arrives|come|4
-Oh no! That car isn’t stopping. It _ the tree!|is going to hit|hit|2
+Oh no! That car isn’t stopping. It _ the tree!|is going to hit/will hit|hit|2
 Wait here until I _ back.|come/get|come|4
 What time _ tomorrow? Let me check the timetable.|does the train leave|the train / leave|4
 I think people _ on Mars one day.|will live|live|1
@@ -907,7 +907,7 @@ Would you mind closing the door?=Eshikni yopib yubora olasizmi?|2
 They let us use their pool.=Ular basseynidan foydalanishimizga ruxsat berishdi.|3
 He is good at telling jokes.=U hazil aytishga usta.|2
 Do not forget to call me.=Menga qo‘ng‘iroq qilishni unutma.|4`,
-d:`Let’s go to the cinema, said Ali.|Ali suggested _ to the cinema.|going|GOING|2
+d:`“Let’s go to the cinema,” said Ali.|Ali suggested _ to the cinema.|going|GOING|2
 I wasn’t allowed to go out.|My parents didn’t let _ out.|me go|LET|3
 I love swimming.|I really enjoy _.|swimming||2
 They forced him to tell the truth.|They made _ the truth.|him tell|MADE|3
@@ -922,7 +922,7 @@ Men ham|So + *yordamchi* + *I*~Neither / Nor + *yordamchi* + *I*|Yordamchi fe’
 e:`Neither of them didn’t come.|Neither of them *came*.|*Neither* o‘zi inkor.
 “I like it.” “So I do.”|“I like it.” “So *do I*.”|Yordamchi fe’l egadan oldin.
 Both of film were good.|*Both films* were good.|*Both* + ko‘plik ot.`,
-a:`_ of my sisters are married.|Both|Either/Neither|1
+a:`_ my sisters are married.|Both|Either/Neither|1
 Neither my dad _ my mum can drive.|nor|or/and|3
 “I don’t eat meat.” – “_ do I.”|Neither|So/Either|4
 There are two hotels. _ of them has a pool, so let’s look for another.|Neither|Both/Either|2

@@ -559,3 +559,13 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .dot{font-weight:800}
 @media (max-width:559px){.tabs.few{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* qadam qulfi */
+.locked{flex:1;color:var(--muted);border-style:dashed;background:transparent}
+.locked svg{width:18px;height:18px}
+.sec+.locked{align-self:stretch}
+.steps .lock{opacity:.55}
+.mnote{color:var(--ink);font-size:.95rem}
+.mfb{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.mfb:empty{display:none}
+#fin{display:flex;flex-direction:column}

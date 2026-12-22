@@ -91,7 +91,7 @@ const itemOf=id=>id.startsWith("x:")?ITEMS[id]:WID[id.slice(2)]?wordItem(WID[id.
 
 /* ---------- holat va saqlash ---------- */
 const KEY="destb1-cards-v1";
-const EMPTY=()=>({step:{},read:{},known:{},st:{},miss:{},err:{},days:{},best:{},resetAt:0});
+const EMPTY=()=>({step:{},pass:{},read:{},known:{},st:{},miss:{},err:{},days:{},best:{},resetAt:0});
 let S=Object.assign({dir:"en",mode:"learn",hide:false,last:1,sound:true},EMPTY());
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 FX.sound(S.sound);
@@ -668,29 +668,52 @@ let jumpTo=null,lesson=null;
 const fold=(head,sub,body,open)=>`<details class="fold"${open?" open":""}><summary><b>${head}</b>${sub?`<span>${sub}</span>`:""}</summary><div class="fbody">${body}</div></details>`;
 function learnPage(view,intro,secs,end){
   const at=jumpTo?secs.findIndex(s=>s[0]===jumpTo):S.step[unit]||0,jumped=!!jumpTo;jumpTo=null;
+  S.pass[unit]??=S.step[unit]||0;
   lesson={view,intro,secs,end,i:Math.max(0,Math.min(at,secs.length-1)),mini:[]};drawStep();
   if(jumped)view.scrollIntoView({block:"start"})
 }
 function drawStep(){
   const {view,intro,secs,end,i}=lesson,[id,title,lead,html,k]=secs[i],last=i===secs.length-1,name=s=>s[5]||s[1];
-  lesson.mini=secs[i][6]?ruleMini(secs[i][6]):unit!=="all"&&k?miniFor(k):[];lesson.sl=null;
-  view.innerHTML=`<div class="learn"><nav class="steps" aria-label="Dars qadamlari">${secs.map((s,n)=>`<button data-a="step" data-n="${n}" class="${n<i?"done":""}" ${n===i?'aria-current="step"':""} aria-label="${n+1}-qadam: ${name(s)}"><i></i><span>${name(s)}</span></button>`).join("")}</nav>
+  lesson.make=unit==="all"?null:secs[i][6]||(k?()=>miniFor(k):null);lesson.mini=lesson.make?lesson.make():[];lesson.sl=null;lesson.ok=!lesson.mini.length;
+  const free=canPass();
+  view.innerHTML=`<div class="learn"><nav class="steps" aria-label="Dars qadamlari">${secs.map((s,n)=>`<button data-a="step" data-n="${n}" class="${n<i?"done":""} ${canGo(n)?"":"lock"}" ${n===i?'aria-current="step"':""} aria-label="${n+1}-qadam: ${name(s)}"><i></i><span>${name(s)}</span></button>`).join("")}</nav>
   <div class="stepbody ${lesson.back?"fromleft":"fromright"}"><section class="sec" id="sec-${id}"><p class="stepno">${i+1}-qadam, jami ${secs.length} ta</p><h2>${title}</h2>${i===0?`<p class="intro">${intro}</p>`:""}${lead?`<p class="lead">${lead}</p>`:""}${typeof html==="function"?html():html}
-  ${lesson.mini.length?`<div class="mini2"><h3>Tez tekshiruv</h3>${lesson.mini.map((q,n)=>`<div class="mq"><p>${q.ask}</p><div class="pick">${q.opts.map((o,m)=>`<button data-a="mini" data-q="${n}" data-o="${m}">${o}</button>`).join("")}</div></div>`).join("")}</div>`:""}</section>
-  ${last?end:`<div class="stepnav">${i?'<button class="btn" data-a="step" data-n="'+(i-1)+'">Orqaga</button>':""}<button class="btn signal" data-a="step" data-n="${i+1}">Keyingisi: ${name(secs[i+1])}</button></div>`}
+  ${lesson.mini.length?`<div class="mini2"><h3>Tez tekshiruv</h3>${free?"":`<p class="mnote">${last?"Darsni tugatish":"Keyingi qadam ochilishi"} uchun ${lesson.mini.length} ta savolga to‘g‘ri javob bering.</p>`}${lesson.mini.map((q,n)=>`<div class="mq" data-q="${n}">${mq(q,n)}</div>`).join("")}</div>`:""}</section>
+  ${last?`<div id="fin" ${free?"":"hidden"}>${end}</div>${free?"":lockBtn("fin")}`:`<div class="stepnav">${i?'<button class="btn" data-a="step" data-n="'+(i-1)+'">Orqaga</button>':""}<button class="btn signal" id="nx" data-a="step" data-n="${i+1}" ${free?"":"hidden"}>Keyingisi: ${name(secs[i+1])}</button>${free?"":lockBtn("nx")}</div>`}
   ${k?`<div class="more">${drillBtn(k)}</div>`:""}</div></div>`;
   if(lesson.sl)drawSlide(0);
 }
-function goStep(n){if(!lesson)return;lesson.back=n<lesson.i;lesson.i=n;S.step[unit]=n;local();drawStep();lesson.view.scrollIntoView({block:"start"})}
+/* qadam faqat savollari to‘g‘ri yechilgach ochiladi; o‘qib tugatilgan darsda hammasi ochiq */
+const canPass=()=>lesson.ok||!!S.read[unit]||lesson.i<(S.pass[unit]||0);
+const canGo=n=>unit==="all"||!!S.read[unit]||n<=Math.max(lesson.i,S.pass[unit]||0)||n===lesson.i+1&&canPass();
+const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+const left=()=>lesson.mini.filter(q=>!q.right).length;
+const lockBtn=id=>`<button class="btn locked" id="lk" data-a="tomini" data-for="${id}">${LOCK}<span>Avval savollar: ${left()} ta qoldi</span></button>`;
+const mq=(q,n)=>`<p>${q.ask}</p><div class="pick">${q.opts.map((o,m)=>`<button data-a="mini" data-q="${n}" data-o="${m}">${o}</button>`).join("")}</div><div class="mfb" role="status"></div>`;
+function toMini(){const el=[...document.querySelectorAll(".mq")].find((_,n)=>!lesson.mini[n].right);if(!el)return;
+  toast("Avval savollarga javob bering");el.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"center"});el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+function unlock(){
+  lesson.ok=true;if(lesson.i===S.pass[unit]){S.pass[unit]=lesson.i+1;local()}
+  const lk=$("lk");if(lk){const el=$(lk.dataset.for);lk.remove();el.hidden=false;el.classList.add("pop")}
+  const nt=document.querySelector(".mnote");if(nt)nt.remove();
+  document.querySelectorAll(".steps button").forEach((b,n)=>b.classList.toggle("lock",!canGo(n)))}
+/* adashilgan savol o‘rniga boshqasi: iloji bo‘lsa ekrandagidan farqli */
+function newMini(n){const busy=lesson.mini.map(q=>q.ask+q.ans);let q=null;
+  for(let t=0;t<12;t++){const c=lesson.make();q=c.find(x=>!busy.includes(x.ask+x.ans));if(q)break;q=null}
+  if(!q){const o=lesson.mini[n];q={ask:o.ask,ans:o.ans,why:o.why,opts:shuffle(o.opts.slice())}}
+  lesson.mini[n]=q;const el=document.querySelector(`.mq[data-q="${n}"]`);el.innerHTML=mq(q,n);el.classList.add("fromright");setTimeout(()=>el.classList.remove("fromright"),500)}
+function goStep(n){if(!lesson)return;
+  if(!canGo(n)){toMini();return}
+  lesson.back=n<lesson.i;lesson.i=n;S.step[unit]=n;local();drawStep();lesson.view.scrollIntoView({block:"start"})}
 
 /* bitta ekranda bitta narsa: varaqlanadigan kartalar. it: [sarlavha, tarjima, ichi, yopiqmi] */
-const slides=(items,hide)=>()=>{lesson.sl={items,hide,i:0,all:false};return '<div class="sl" id="sl"></div>'};
+const slides=items=>()=>{lesson.sl={items,i:0,all:false};return '<div class="sl" id="sl"></div>'};
 function drawSlide(dir){
   const s=lesson.sl,el=$("sl");if(!s||!el)return;const n=s.items.length;
   const more=`<button class="link" data-a="slall">${s.all?"Bittadan ko‘rish":`Hammasini ro‘yxatda ko‘rish`}</button>`;
   if(s.all){el.innerHTML=`<div class="lrows">${s.items.map(([h,t,b])=>fold(h,t,b)).join("")}</div>${more}`;return}
   const [h,t,b]=s.items[s.i];
-  el.innerHTML=`<div class="slcard ${dir<0?"fromleft":dir>0?"fromright":""}" ${n>1?'data-swipe="1"':""}><p class="slh">${h}</p>${t?`<p class="slt">${t}</p>`:""}${s.hide?`<button class="btn" data-a="slshow">Javobni ko‘rish</button><div class="slb" hidden>${b}</div>`:`<div class="slb">${b}</div>`}</div>
+  el.innerHTML=`<div class="slcard ${dir<0?"fromleft":dir>0?"fromright":""}" ${n>1?'data-swipe="1"':""}><p class="slh">${h}</p>${t?`<p class="slt">${t}</p>`:""}<div class="slb">${b}</div></div>
   <div class="slnav"><button class="btn icon" data-a="sl" data-d="-1" aria-label="Oldingisi" ${s.i?"":"disabled"}>‹</button><span class="sldots" aria-hidden="true">${s.items.map((_,j)=>`<i class="${j===s.i?"on":j<s.i?"was":""}"></i>`).join("")}</span><span class="sln">${s.i+1}/${n}</span><button class="btn icon" data-a="sl" data-d="1" aria-label="Keyingisi" ${s.i<n-1?"":"disabled"}>›</button></div>${more}`;
   const c=el.querySelector("[data-swipe]");let x0=null;
   if(c){c.onpointerdown=e=>{x0=e.clientX};c.onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>50)moveSlide(d<0?1:-1)};c.onpointercancel=()=>{x0=null}}}
@@ -706,12 +729,19 @@ function visual(v){
   const body=v[0]==="tl"?`<div class="tl"><div class="axis"><span>o‘tmish</span><span class="now">hozir</span><span>kelajak</span></div>${lines.map(([t,m,ex],j)=>`<div class="tlrow"><b>${t}</b><div class="track2">${m[0]==="d"?m.slice(1).split(",").map((x,i)=>`<i class="pt" style="left:${x}%;--i:${i+j*4}"></i>`).join(""):(([a,b])=>`<i class="span" style="left:${a}%;width:${b-a}%;--i:${j*4}"></i>`)(m.slice(1).split("-"))}</div>${example(ex)}</div>`).join("")}</div>`
     :(([a,b,note])=>`<div class="tf"><p class="tfa">${rich(a)}</p><span class="tfar" aria-hidden="true">↓</span><p class="tfb">${words(b)}</p><p class="tr">${note}</p></div>`)(lines[0]);
   return `<div class="visual" id="vis">${body}<button class="link" data-a="replay">Qayta ko‘rsatish</button></div>`}
-const ruleMini=r=>r.q.map(q=>{const [s,...o]=q.split(">");return{ask:`<b>${esc(s).replace("_","___")}</b>`,ans:o[0],opts:shuffle(o.slice())}});
+/* qoida savollari: o‘zining 2 ta savoli va shu qoidaga oid A mashqi savollari */
+const ruleMini=(n,count=2)=>some(RULES[unit][n].q.map(q=>{const [s,...o]=q.split(">");return[s,o]}).concat(BANK[unit].ga.filter(it=>it.r===n).map(it=>[it.text,it.opts.map(o=>o[0])])),count)
+  .map(([s,o])=>({ask:`<b>${esc(s).replace("_","___")}</b>`,ans:o[0],opts:shuffle(o.slice()),why:`To‘g‘ri javob: <b>${o[0]}</b>. ${rich(RULES[unit][n].x)}`}));
+/* xato va to‘g‘ri gapdan birini tanlash */
+const errMini=t=>()=>shuffle(t.split("\n")).map(l=>{const [bad,ok,why]=l.split("|").map(rich);return{ask:"Qaysi gap to‘g‘ri?",ans:ok.replace(/<\/?b>/g,""),opts:shuffle([bad,ok].map(x=>x.replace(/<\/?b>/g,""))),why}});
+/* hikoyadagi ajratilgan so‘zlar */
+const storyMini=()=>{const ws=[...new Set([...LESSON[unit].s[0].matchAll(/\*([^*]+)\*/g)].map(m=>m[1].toLowerCase()))].map(w=>[w,meaning(unit,w)]).filter(x=>x[1]);
+  return ws.length<4?miniFor("t"):some(ws,2).map(([w,m])=>({ask:`Hikoyada qaysi so‘z “<b>${m}</b>” degani?`,ans:w,opts:shuffle([w,...some(ws.filter(x=>!senses(x[1]).some(z=>senses(m).includes(z))),2).map(x=>x[0])])}))};
+
 function renderGram(){
   const g=GR[unit],rs=RULES[unit];
-  learnPage($("view"),g.i,[["idea","Asosiy g‘oya","",visual(g.v),""]].concat(rs.map((r,n)=>["r"+n,r.n,"",`${formulas(r)}<p class="gx">${rich(r.x)}</p><div class="exs">${r.ex.map(example).join("")}</div>`,"",r.n,r]))
-    .concat([["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin javobini oching.",errSlides(g.e),""]]),lessonEnd(false))}
-const errSlides=t=>slides(t.split("\n").map(l=>{const [bad,ok,why]=l.split("|");return[rich(bad),"",`<p class="good">${TICK}<span>${rich(ok)}</span></p><p>${rich(why)}</p>`]}),true);
+  learnPage($("view"),g.i,[["idea","Asosiy g‘oya","",visual(g.v),"","Asosiy g‘oya",()=>ruleMini(0,1)]].concat(rs.map((r,n)=>["r"+n,r.n,"",`${formulas(r)}<p class="gx">${rich(r.x)}</p><div class="exs">${r.ex.map(example).join("")}</div>`,"",r.n,()=>ruleMini(n)]))
+    .concat([["err","Xatoni toping","Ikki gapdan biri xato. To‘g‘risini tanlang.","","","",errMini(g.e)]]),lessonEnd(false))}
 const lessonEnd=cards=>`<div class="panel lend"><h2>${S.read[unit]?"Bu darsni o‘qigansiz":"Dars tugadi"}</h2><p>Endi mashqlarda sinab ko‘ring.</p><div class="row-btns"><button class="btn signal" data-a="learned">${S.read[unit]?"Mashqlarga o‘tish":"Tugatdim, mashqlarga o‘tish"}</button><button class="btn" data-a="mode" data-m="${cards?"card":"list"}">${cards?"Kartochkalar":"Qisqacha qoidalar"}</button></div></div>`;
 /* hamma qoida bitta sahifada */
 function renderSheet(){$("view").innerHTML=`<p class="hint">Mashqdan oldin tez eslab olish uchun.</p>${RULES[unit].map((r,n)=>`<section class="gs slide" style="--i:${n}"><h3>${r.n}</h3>${formulas(r)}<p>${rich(r.x)}</p></section>`).join("")}<button class="btn signal center" data-a="mode" data-m="ex">Mashqlarga o‘tish</button>`}
@@ -741,7 +771,11 @@ const gapFor=(k,w,line,it,pool)=>{
   return k==="pp"?gap(line,pool,ok,"first",w.en,""):gap(line,pool,ok,"",w.en,k==="wp"?w.uz:"")};
 function pickMini(b){
   const q=lesson.mini[+b.dataset.q],v=q.opts[+b.dataset.o],ok=v===q.ans;if(q.done)return;q.done=true;
-  b.parentElement.querySelectorAll("button").forEach((x,n)=>{x.disabled=true;if(q.opts[n]===q.ans)x.classList.add("right");else if(x===b)x.classList.add("wrong")});hit(b,ok)}
+  b.parentElement.querySelectorAll("button").forEach((x,n)=>{x.disabled=true;if(q.opts[n]===q.ans)x.classList.add("right");else if(x===b)x.classList.add("wrong")});hit(b,ok);
+  const fb=b.closest(".mq").querySelector(".mfb");
+  if(ok){q.right=true;if(q.why)fb.innerHTML=`<p class="why">${q.why}</p>`;const lk=$("lk");if(lk)lk.lastElementChild.textContent=`Avval savollar: ${left()} ta qoldi`;if(!left())unlock()}
+  else fb.innerHTML=`<p class="why">${q.why||`To‘g‘ri javob: <b>${q.ans}</b>`}</p><button class="btn" data-a="remini" data-q="${b.dataset.q}">Yana bir savol</button>`}
+
 
 function renderLearn(){
   const view=$("view");
@@ -756,13 +790,13 @@ function renderLearn(){
   const diffs=slides(L.d.split("\n").map((l,i)=>{const [t,why,ex]=l.split("|");return [t,"",`<p>${rich(why)}</p>${ex.split("~").map(example).join("")}`]}));
   const story=`<div class="story"><p class="sten">${rich(L.s[0])}</p><p class="stuz" id="stuz" hidden>${rich(L.s[1])}</p><div class="row-btns">${canSpeak?`<button class="btn" data-a="row-say" data-w="${esc(plain(L.s[0]))}">${SPK}Tinglash</button>`:""}<button class="btn" data-a="sttr" aria-expanded="false" aria-controls="stuz">Tarjimasini ko‘rsatish</button></div></div>`;
   learnPage(view,L.i,[
-    ["story","Hikoya","Ajratilgan so‘zlar ma’nosini gapdan topib ko‘ring.",story],
+    ["story","Hikoya","Ajratilgan so‘zlar ma’nosini gapdan topib ko‘ring.",story,"","",storyMini],
     ["t","Adashtirmang","O‘xshash so‘zlar va ularning farqi.",diffs,"t"],
     ["p","Phrasal verbs","Bittadan varaqlang, misolni ovoz chiqarib o‘qing.",list("p"),"p"],
     ["pp","Predlogli iboralar","Tayyor birikmalar, butun holda yodlang.",list("pp"),"pp"],
     ["wf","So‘z yasalishi","Qo‘shimcha so‘z turkumini o‘zgartiradi.",()=>`<div class="lrows">${fold("Qo‘shimchalar qoidasi","bosib oching",rules(L.w))}</div>`+fams(),"wf"],
     ["wp","Word patterns","Qaysi so‘z qaysi predlog bilan keladi?",patterns,"wp"],
-    ["err","Xatoni toping","Har bir gapda xato bor. O‘ylab ko‘ring, keyin javobini oching.",errSlides(L.e),""]
+    ["err","Xatoni toping","Ikki gapdan biri xato. To‘g‘risini tanlang.","","","",errMini(L.e)]
   ],lessonEnd(true));
 }
 function renderGuide(view){
@@ -893,7 +927,8 @@ app.addEventListener("click",e=>{
   else if(a==="step")goStep(+b.dataset.n);
   else if(a==="sl")moveSlide(+b.dataset.d);
   else if(a==="slall"){lesson.sl.all=!lesson.sl.all;drawSlide(0)}
-  else if(a==="slshow"){b.hidden=true;b.nextElementSibling.hidden=false;FX.sfx.flip()}
+  else if(a==="tomini")toMini();
+  else if(a==="remini")newMini(+b.dataset.q);
   else if(a==="replay"){const v=$("vis"),c=v.cloneNode(true);v.replaceWith(c);FX.sfx.tap()}
   else if(a==="tok"&&!X.checked){const i=+b.dataset.i,n=+b.dataset.n;setToks(i,usedToks(i).concat(n),n)}
   else if(a==="untok"&&!X.checked){const i=+b.dataset.i,u=usedToks(i);u.splice(+b.dataset.p,1);setToks(i,u)}
