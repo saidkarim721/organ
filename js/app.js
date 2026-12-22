@@ -159,7 +159,7 @@ function renderHome(quiet){
     <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}</div></div>
     <h1><span style="--i:0">So‘zlarni</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
     <p>Destination B1 kitobi bo‘yicha ${ORDER.length} ta unit, ${WORDS.length} ta so‘z va ibora, har bir unitga dars hamda ${Object.keys(ITEMS).length} ta mashq savoli. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
-    <div class="cta">${total||all.n?`<a class="btn signal glow" href="#unit-${next}/${next===S.last?S.mode:"card"}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: 2 daqiqalik test</button>'}<button class="btn ghost" data-a="quick" data-m="exam">Imtihon topshirish</button></div>
+    <div class="cta">${total||all.n?`<a class="btn signal glow" href="#unit-${next}/${next===S.last?S.mode:"card"}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: 2 daqiqalik test</button>'}<button class="btn ghost" data-a="quick" data-m="exam">Imtihon topshirish</button><button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
     <nav class="route" aria-label="Unitlar yo‘li">${ORDER.map((u,i)=>{const p=pct(WORDS.filter(w=>w.u===u));return `<a class="stop ${p===100?"full":""} ${u===next?"now":""}" style="--i:${i}" href="#unit-${u}" aria-label="Unit ${u}, ${Math.round(p)}% yodlangan"><i style="--p:${p}"></i>${u}</a>`}).join("")}</nav>
   </div></header>
   <main class="in">
@@ -175,7 +175,6 @@ function renderHome(quiet){
       <a class="tile tilt" style="--h:354" href="#xatolar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v4h4"/></svg><b>Xatolarim</b><small>${miss?miss+" ta ustida ishlash kerak":"Hozircha yo‘q"}</small></a>
       <a class="tile tilt" style="--h:262" href="#tahlil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><b>Tahlil</b><small>Nimani ko‘p ishlash kerak</small></a>
     </section>
-    <section class="install" id="install" hidden></section>
     <input class="search" type="search" id="all-q" placeholder="Istalgan so‘zni qidiring…" aria-label="So‘z qidirish">
     <div id="found"></div>
     <div><h2 class="h">Unitlar</h2><p class="hint">Raqamlar kitobdagi unitlarga mos. Kitobda har uchinchi unit lug‘at haqida, qolganlari grammatika, shuning uchun bu yerda 3, 6, 9 … 42.</p></div>
@@ -650,15 +649,21 @@ function track(){try{
   if(p!==tracked){tracked=p;g.count({path:p,title:p})}}catch(e){}}
 
 /* ---------- ilova qilib o‘rnatish ---------- */
-const HIDE="organ-install-hidden";
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 let installEvent=null;
-function showInstall(){
-  const el=$("install");if(!el)return;
-  let hidden=false;try{hidden=!!localStorage.getItem(HIDE)}catch(e){}
-  el.hidden=isApp()||hidden||!(installEvent||isIOS);if(el.hidden)return;
-  el.innerHTML=`<div><b>O‘rgan’ni ilova qilib o‘rnating</b><small>${installEvent?"Ekrandan bir bosishda ochiladi va internetsiz ham ishlaydi.":"Safari’da “Ulashish” tugmasini bosing, keyin “Bosh ekranga qo‘shish” (Add to Home Screen) ni tanlang."}</small></div><div class="row-btns">${installEvent?'<button class="btn signal" data-a="install">O‘rnatish</button>':""}<button class="btn" data-a="noinstall">${installEvent?"Kerak emas":"Tushunarli"}</button></div>`}
+function showInstall(){const b=$("install");if(b)b.hidden=isApp()}
+const LINK="https://saidkarim721.github.io/organ/";
+function guide(){
+  const android=/Android/.test(navigator.userAgent);
+  const steps=isIOS?["Sahifani <b>Safari</b>’da oching. Telegram yoki Instagram ichida o‘rnatib bo‘lmaydi.","<b>Ulashish</b> tugmasini bosing: yuqoriga strelkali kvadrat. Ko‘rinmasa, avval <b>•••</b> ni bosing.","Ro‘yxatni pastga surib, <b>Add to Home Screen</b> (ruscha: <b>На экран «Домой»</b>) ni tanlang.","<b>Add</b> (<b>Добавить</b>) ni bosing. Yangi ikonkani birinchi marta internet bilan oching."]
+    :android?["Sahifani <b>Chrome</b>’da oching. Telegram ichida o‘rnatib bo‘lmaydi.","Yuqoridagi <b>⋮</b> menyusini bosing.","<b>Install app</b> yoki <b>Add to Home screen</b> (ruscha: <b>Установить приложение</b> yoki <b>Добавить на главный экран</b>) ni tanlang."]
+    :["Sahifani <b>Chrome</b> yoki <b>Edge</b>’da oching.","Manzil qatorining o‘ng tomonidagi <b>o‘rnatish</b> belgisini bosing."];
+  let d=$("guide");if(!d){d=document.createElement("dialog");d.id="guide";d.setAttribute("aria-labelledby","gt");document.body.append(d);
+    d.addEventListener("click",async e=>{if(e.target===d||e.target.closest("[data-g=close]")){d.close();return}
+      const c=e.target.closest("[data-g=copy]");if(c){try{await navigator.clipboard.writeText(LINK);c.textContent="Nusxalandi"}catch(x){c.textContent=LINK}}})}
+  d.innerHTML=`<div class="gbox"><h2 id="gt">Ilovani o‘rnatish</h2><ol>${steps.map(s=>`<li>${s}</li>`).join("")}</ol>${isIOS?'<p class="hint">Ilovadagi natijalar Safari’dagidan alohida saqlanadi.</p>':""}<div class="row-btns"><button class="btn signal" data-g="close">Tushunarli</button><button class="btn" data-g="copy">Havolani nusxalash</button></div></div>`;
+  d.showModal()}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;showInstall()});
 window.addEventListener("appinstalled",()=>{installEvent=null;showInstall();toast("O‘rgan o‘rnatildi")});
 window.addEventListener("offline",()=>{if(navigator.serviceWorker&&navigator.serviceWorker.controller)toast("Internet uzildi. O‘rgan ishlayveradi")});
@@ -718,8 +723,7 @@ app.addEventListener("click",e=>{
   else if(a==="batch"){newBatch();renderView()}
   else if(a==="redo"){pool().forEach(w=>unknow(K(w)));save();reset();renderView()}
   else if(a==="mode")at(b.dataset.m);
-  else if(a==="install"){const ev=installEvent;if(ev){installEvent=null;ev.prompt();showInstall()}}
-  else if(a==="noinstall"){try{localStorage.setItem(HIDE,"1")}catch(e){}$("install").hidden=true}
+  else if(a==="install"){const ev=installEvent;if(ev){installEvent=null;ev.prompt()}else guide()}
   else if(a==="first")go("#unit-3/test",{cat:"t"});
   else if(a==="cat"){cat=b.dataset.c;quiz=typ=M=null;newBatch();renderView()}
   else if(a==="dir"){S.dir=S.dir==="en"?"uz":"en";local();quiz=typ=M=null;newBatch();renderView()}

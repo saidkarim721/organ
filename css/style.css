@@ -425,8 +425,11 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
   .stop i::after{width:11px;height:11px}
 }
 
-/* ilova taklifi */
-.install{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
-.install>div:first-child{flex:1 1 240px}
-.install b{display:block;font-family:var(--display)}
-.install small{display:block;color:var(--muted);font-size:.9rem;line-height:1.4}
+/* ilovani o‘rnatish oynasi */
+#guide{border:0;padding:0;border-radius:24px;background:var(--surface);color:var(--ink);width:min(92vw,440px);box-shadow:0 24px 70px rgba(8,12,34,.5)}
+#guide::backdrop{background:rgba(8,12,34,.62)}
+.gbox{padding:22px 20px;display:flex;flex-direction:column;gap:14px}
+.gbox h2{font-size:1.4rem}
+.gbox ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;line-height:1.45}
+.gbox li::marker{color:var(--data);font-weight:700}
+.gbox .row-btns{justify-content:flex-start}
