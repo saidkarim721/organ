@@ -964,3 +964,12 @@ body.playing{overflow:hidden}
 .stars .on{color:#f0ae1e;animation:popin .5s cubic-bezier(.3,1.7,.5,1) backwards;animation-delay:calc(.25s + var(--i)*.2s)}
 @media (prefers-reduced-motion:reduce){.gift,.goldp .big,.startp .fly svg,.game,.in2 .gcard,.gopts button,.stars .on,.wkdays .hit i,.games>*:hover span{animation:none}}
 .ltabs{position:relative}.ltabs i{font-style:normal}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.plans>button{display:grid;gap:3px;justify-items:center;padding:14px 2px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:transform .2s,border-color .2s}
+.plans>button b{font:700 1.1rem var(--display)}.plans>button span{font-size:.86rem}.plans>button small{color:var(--muted);font-size:.78rem}
+.plans>button[aria-pressed=true]{border-color:#e0a92a;background:color-mix(in srgb,var(--signal) 18%,var(--surface));transform:translateY(-3px)}
+.plans .field{justify-content:flex-end}
+.paysteps,.pin{width:100%;margin:0;padding-left:22px;text-align:left;display:grid;gap:10px}
+.pcard{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}.pcard b{font-size:1.1rem;white-space:nowrap}
+.goldp .xfold{width:100%;text-align:left}
+@media (prefers-reduced-motion:reduce){.plans>button{transition:none}}
