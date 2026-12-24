@@ -904,6 +904,7 @@ function renderGuide(view){
 }
 /* ---------- statistika: faqat sahifa nomi yuboriladi ---------- */
 window.goatcounter={no_onload:true};
+document.addEventListener("load",e=>{if(e.target.dataset&&e.target.dataset.goatcounter)track()},true);
 let tracked="";
 function track(){try{
   const g=window.goatcounter;if(!g||!g.count)return;
@@ -934,7 +935,7 @@ if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol!=="fi
 /* ---------- boshqaruv ---------- */
 const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
-  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();
+  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();CLS.leave();
   const h=location.hash,r=parse(),soft=same(r);
   if(r&&!r.mode){r.mode=r.u==="gram"?"ex":isG(r.u)?(S.read[r.u]?"ex":"learn"):r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
   track();
@@ -946,8 +947,8 @@ function route(){
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
-    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||"home";
-    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(page!=="home")ACC.render(page);else{renderHome();
+    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||"home";
+    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(page!=="home")ACC.render(page);else{renderHome();
       const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   LIB.nav();window.scrollTo(0,0);
