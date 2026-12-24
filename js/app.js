@@ -288,13 +288,15 @@ function nextUnit(){if(prog(S.last)<100)return S.last;const i=ALL.indexOf(S.last
 function renderHome(quiet){
   const me=ACC.me(),staff=me&&me.role!=="student",go1=resume(),all=totals(),today=S.days[day()]||0,wait=me?CLS.tally():0;
   const main=staff?["#vazifalar",wait?`Ishlarni tekshirish (${wait})`:"Guruhlarim"]:go1?[go1.h,"Davom etish"]:["#kutubxona","Kitob tanlash"];
-  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero home"><div class="in">
+  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero home ${go1&&!staff?"last":""}"><div class="in">
     <div class="brand"><span>O‘rgan</span><div>${soundBtn()}${ACC.badge()}</div></div>
-    <div class="label">
-      <h1>${me?`Salom, <span class="nm">${esc(me.name)}</span>`:"Ingliz tilini kitob bo‘yicha o‘rganing"}</h1>
-      <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`Oxirgi darsingiz: <b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Kitobni tanlang, qisqa darsni o‘qing va mashq bajaring. Javobingiz darhol tekshiriladi. Boshlash bepul."}</p>
-      <div class="cta"><a class="btn signal" href="${main[0]}">${main[1]}</a><button class="btn" id="install" data-a="install">Ilovani o‘rnatish</button></div>
+    <div class="htop">
+      ${go1&&!staff?`<a class="lastc" href="${go1.h}" aria-hidden="true" tabindex="-1">${LIB.coverOf(go1.h)}</a>`:""}
+      <div class="htx"><h1>${me?`Salom, <span class="nm">${esc(me.name)}</span>!`:"Ingliz tilini kitobdan o‘rganing"}</h1>
+      <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`<b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Tanish kitoblar bo‘yicha qisqa dars va mashqlar. Boshlash bepul."}</p></div>
     </div>
+    <div class="cta"><a class="btn signal" href="${main[0]}">${main[1]}</a><button class="btn" id="install" data-a="install">Ilovani o‘rnatish</button></div>
+    ${go1||staff?"":LIB.fan()}
   </div></header>
   <main class="in">
     ${staff?"":go1||me?`<section class="stats" aria-label="Bugungi natija">
@@ -318,10 +320,10 @@ let courseTools="";
 function renderCourse(quiet,extra=courseTools){courseTools=extra;
   const total=WORDS.filter(learned).length,next=nextUnit(),nm=next===S.last?"/"+(isG(next)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):"";
   const all=totals(),miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
-  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero course"><div class="in">
+  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero course u" style="--h:${COVERS.hue("destination-b1")}"><div class="in">
     <div class="brand"><a class="btn ghost small" href="#kutubxona">← Kutubxona</a><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
-    <h1>Destination B1</h1>
-    <p>${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
+    <div class="htop">${COVERS.img("destination-b1","","lg")}<div class="htx"><h1>Destination B1</h1>
+    <p>${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p></div></div>
     <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal" data-a="first">Boshlash: Unit 1</button>'}</div>
     <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
   </div></header>
@@ -1000,12 +1002,13 @@ function applyMode(r){
 }
 const at=(mode,kind)=>go("#unit-"+unit+"/"+mode+(kind?"/"+kind:""));
 function navigate(){
-  if(!same(parse())&&document.startViewTransition&&!FX.reduce){const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
+  if(!same(parse())&&document.startViewTransition&&!FX.reduce){const c=tapped&&tapped.isConnected&&!document.querySelector(".uhead .cov,.course .cov")?tapped:null;tapped=null;if(c)c.style.viewTransitionName="cov";const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
   else route();
 }
 function go(target,opts){pending=opts||null;if(location.hash===target)navigate();else location.hash=target}
-let armed=null;
+let armed=null,tapped=null;
 app.addEventListener("click",e=>{
+  const cv=e.target.closest("a");tapped=cv?[...cv.querySelectorAll(".cov")].pop()||null:null;
   const card=e.target.closest("a.urow");
   if(card){app.querySelectorAll(".ico").forEach(i=>i.style.viewTransitionName="");const i=card.querySelector(".ico");if(i)i.style.viewTransitionName="uico"}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;

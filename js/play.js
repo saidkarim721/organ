@@ -44,7 +44,7 @@ async function page(){
     const tiles=buy&&o?`<div class="plans" role="group" aria-label="Muddatni tanlang">${PL.map(([n,t],i)=>`<button type="button" data-pl="plan" data-i="${i}" aria-pressed="${i===plan}"><b>${t}</b><span>${som(o.p[i])} so‘m</span><small>${n>1?`oyiga ${som(Math.round(o.p[i]/n/100)*100)}`:"sinab ko‘rish"}</small></button>`).join("")}</div>`:"";
     const pay=buy&&m&&asked&&o?`<ol class="paysteps"><li><b>${sum}</b> to‘lang (${name}).${o.card?` <span class="pcard"><b>${card4(o.card)}</b>${o.own?` <small>${esc(o.own)}</small>`:""} <button type="button" class="btn" data-pl="card">Nusxa olish</button></span>`:o.tg?" Karta raqamini Telegramda so‘rang.":""}</li><li>${o.tg?"Chekni Telegramda yuboring. Nikingiz xabarga o‘zi yoziladi.":"Chekni ustozingizga ko‘rsating."}</li><li>Admin tekshirib, premiumni ochadi.</li></ol>`:"";
     const act=!m?'<a class="btn signal" href="#royxat">Bepul hisob ochish</a><p class="hint">Avval hisob oching, keyin premium so‘raysiz.</p>':staff?'<p class="hint">Ustoz va adminga hamma mashq ochiq.</p>':!buy?'<a class="btn signal" href="#kutubxona">Mashqlarga o‘tish</a>':asked?`<p><b>So‘rovingiz yuborilgan.</b>${o?"":" Admin tasdiqlagach, hamma mashq ochiladi."}</p>${pay}${o&&o.tg?`<a class="btn signal" target="_blank" rel="noopener" href="https://t.me/${o.tg}?text=${encodeURIComponent(`Salom! O‘rgan premium: ${name}, ${sum}. Nikim: ${m.nick}`)}">Telegramda yozish</a>`:""}`:`<button class="btn signal" data-pl="ask">${on?"Uzaytirish":"Premium so‘rash"}</button>${o?'<p class="hint">Pul o‘zi yechilmaydi. To‘lov yo‘li keyingi qadamda chiqadi.</p>':""}`;
-    app.innerHTML=LIB.top("Premium","Har mavzuning to‘liq mashqi",["#home","Bosh sahifa"],44)+`<main class="in"><section class="panel pop goldp"><h2>${on?"Sizga hammasi ochiq":"To‘liq mashqlarni oching"}</h2>${till}${tiles}${act}
+    app.innerHTML=LIB.top("Premium","Har mavzuning to‘liq mashqi",["#home","Bosh sahifa"],232)+`<main class="in"><section class="panel pop goldp"><h2>${on?"Sizga hammasi ochiq":"To‘liq mashqlarni oching"}</h2>${till}${tiles}${act}
       ${buy&&pinfo&&(!o||o.note)?`<div class="pinfo">${LIB.fmt(o?o.note:pinfo)}</div>`:""}${buy?'<p class="hint">Yoshingiz 18 dan kichik bo‘lsa, to‘lovni ota-onangiz bilan qiling.</p>':""}
       <div class="cmp"><div><b>Tekin</b><ul><li>Destination B1 to‘liq</li><li>Har mavzuda boshlang‘ich mashq</li><li>Guruh, vazifa va reyting</li></ul></div><div class="gold"><b>Premium</b><ul><li>4300 dan ortiq qo‘shimcha savol</li><li>Yakuniy test va eshitib yozish</li><li>IELTS Listening, Writing, Speaking</li></ul></div></div>
       <details class="xfold"><summary>Premiumda aynan nima bor?</summary><div class="xin"><ul class="pin">${INSIDE.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join("")}</ul><p class="hint">Mashqlarni O‘rgan tuzgan, ular kitob matni emas.</p></div></details></section></main>`};
@@ -98,7 +98,7 @@ function frame(){const el=$("game");
   draw()}
 const Q=()=>G.list[G.i];
 function draw(){
-  const q=Q(),v=q.v,n=G.list.length;G.state="ask";G.val="";G.picked=[];
+  const q=Q(),v=q.v,n=G.list.length;G.state="ask";G.val="";G.picked=[];$("game").classList.remove("yes","nope");
   const way=$("game").querySelector(".gway");way.style.setProperty("--p",G.i/n);way.setAttribute("aria-valuenow",G.i);fire();
   const parts=v.text.split("___"),gap='<span class="blank" id="gap">&nbsp;</span>',ask=parts.map(x=>esc(x)).join(gap).replace(/\n/g,"<br>");
   const word=v.say?`<button class="ear" data-g="say" aria-label="So‘zni eshitish">${EAR}</button>`:"",aud=G.s?`<div class="gaud"><button class="ear" data-g="hear" aria-label="Yozuvni eshitish">${EAR}</button><button class="btn small" data-g="slow">Sekinroq</button></div>`:"";
@@ -125,7 +125,7 @@ async function answer(val){
   const right=r.answers.map(norm),box=$("gq").querySelector(".gcard");
   $("gq").querySelectorAll('[data-g="opt"]').forEach((b,i)=>{b.disabled=true;const o=norm(q.v.opts[i]);if(right.includes(o))b.classList.add("right");else if(o===norm(val))b.classList.add("wrong")});
   const gap=$("gap");if(gap){gap.textContent=r.ok?val.trim():r.answers[0];gap.classList.add(r.ok?"ok":"no")}const inp=$("ginp");if(inp){inp.disabled=true;inp.classList.add(r.ok?"right":"wrong")}
-  hit($("gq").querySelector(".right")||box,r.ok);if(!r.ok){box.classList.add("shake")}fire();
+  hit($("gq").querySelector(".right")||box,r.ok);if(!r.ok){box.classList.add("shake")}fire();$("game").classList.add(r.ok?"yes":"nope");
   if(r.ok){if(!G.again){G.right++;S.days[day()]=(S.days[day()]||0)+1;save()}prize()}else G.miss.push(q);
   if(r.total!==undefined){G.res=r;if(r.right/r.total>=.7)did("lesson");G.done(r)}
   foot(r);const b=$("gfoot").querySelector('[data-g="next"]');b.focus({preventScroll:true});
@@ -133,7 +133,7 @@ async function answer(val){
 function next(){if(G.state!=="done")return;hush();if(G.i<G.list.length-1){G.i++;const c=$("gq");c.classList.remove("lock");c.classList.remove("in2");void c.offsetWidth;c.classList.add("in2");return draw()}finish()}
 function finish(){const r=G.res,p=r.right/r.total,m=G.miss,el=$("game");
   if(G.again){if(m.length){G.list=shuffle(m);G.miss=[];G.i=0;return frame()}toast("Hamma xato tuzatildi!")}
-  const left=G.again?[]:m;el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="Yopish">✕</button></header><main class="gmain gend"><div class="outcome"><div class="score">${ring(100*p,`${r.right}/${r.total}`,p>=.8?"great":"")}</div>${gradeMark(100*p)}</div><h2 tabindex="-1">${p===1?"Mukammal!":p>=.7?"Yaxshi natija!":"Yana bir urinib ko‘ring"}</h2>
+  const left=G.again?[]:m;el.classList.remove("yes","nope");el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="Yopish">✕</button></header><main class="gmain gend"><div class="outcome"><div class="score">${ring(100*p,`${r.right}/${r.total}`,p>=.8?"great":"")}</div>${gradeMark(100*p)}</div><h2 tabindex="-1">${p===1?"Mukammal!":p>=.7?"Yaxshi natija!":"Yana bir urinib ko‘ring"}</h2>
     <p class="hint">Eng yaxshi natijangiz: ${r.best} / ${r.total}</p>
     ${G.s?`<details class="xfold"><summary>Yozuv matni</summary><div class="xin"><p>${esc(G.s.text).replace(/ - /g,"<br>– ")}</p></div></details>`:""}</main>
     <footer class="gfoot">${left.length?`<button class="btn signal wide" data-g="again">Xatolarni tuzatish (${left.length})</button><button class="btn wide" data-g="go">${esc(G.next.t)}</button>`:`<button class="btn signal wide" data-g="go">${esc(G.next.t)}</button><button class="btn wide" data-g="redo">Yana o‘ynash</button>`}</footer>`;
