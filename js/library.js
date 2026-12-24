@@ -34,7 +34,7 @@ const ready=p=>isApp(p)||cat.units.some(u=>u.part_id===p.id&&u.ready);
 const hueOf=p=>COVERS.hue(p.id)??(book(p.book_id)||{hue:214}).hue;
 
 /* ---------- umumiy bo‘laklar ---------- */
-const top=(title,desc,back,hue=262,extra="",pic="")=>`<header class="uhead u" style="--h:${hue}"><div class="in"><div class="nav"><a class="btn" href="${back[0]}">← ${back[1]}</a><div>${extra}${soundBtn()}</div></div><div class="title">${pic}<div><h1 class="${title.length>22?"long":""}">${esc(title)}</h1><p>${esc(desc)}</p></div></div></div></header>`;
+const top=(title,desc,back,hue=262,extra="",pic="")=>`<header class="uhead u ${pic?"pic":""}" style="--h:${hue}"><div class="in"><div class="nav"><a class="btn" href="${back[0]}">← ${back[1]}</a><div>${extra}${soundBtn()}</div></div><div class="title">${pic}<div><h1 class="${title.length>22?"long":""}">${esc(title)}</h1><p>${esc(desc)}</p></div>${pic?"":SCENE.prop(page)}</div></div></header>`;
 const soon='<span class="soon">Tez orada</span>';
 const tools=html=>isAdmin()?`<div class="admin-tools">${html}</div>`:"";
 const box=(html)=>`<div class="panel pop">${html}</div>`;
@@ -64,13 +64,14 @@ function library(){
   shelf();refresh(shelf);if(want)setTimeout(()=>{const b=$("book-"+want);if(b){b.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"start"});b.classList.add("hot")}},80)}
 /* bosh sahifadagi javon: hamma kitob teng */
 const pile=b=>COVERS.front(b.id,partsOf(b.id).map(p=>p.id)),bookHref=b=>{const ps=partsOf(b.id);return ps.length===1?"#qism-"+ps[0].id:"#kutubxona/"+b.id};
-const covers=()=>sortBy(cat.books).map((b,i)=>{const ids=pile(b),n=partsOf(b.id).length;return `<a class="hbook" style="--i:${i}" href="${bookHref(b)}"><span class="pile">${ids.length?ids.map(id=>COVERS.img(id,esc(b.title))).reverse().join(""):COVERS.img("",esc(b.title))}</span><b>${esc(b.title)}</b><small>${n>1?n+" ta qism · ":""}${esc(b.levels.join(", "))}</small></a>`}).join("");
-/* bosh qismda yelpig‘ichdek ochiladigan muqovalar: har to‘plamdan bittadan */
-const fan=()=>{const l=sortBy(cat.books).filter(b=>pile(b).length).slice(0,5);return `<div class="fan">${l.map((b,i)=>`<a href="${bookHref(b)}" aria-label="${esc(b.title)}" style="--i:${i};--r:${i-(l.length-1)/2}">${COVERS.img(pile(b)[0],esc(b.title))}</a>`).join("")}</div>`};
+/* bosh sahna: har to‘plam bitta 3D kitob, oxirgi o‘qilgani o‘rtada */
+const covers=last=>{const l=sortBy(cat.books),lp=last?part(partOf(last)):null,at=lp?l.findIndex(b=>b.id===lp.book_id):Math.min(1,l.length-1);
+  return `<div class="scene"><div class="orbit" id="ring">${l.map((b,i)=>{const n=partsOf(b.id).length,id=i===at&&lp?lp.id:pile(b)[0]||"";return `<a class="hbook" ${i===at?"data-on":""} href="${bookHref(b)}" aria-label="${esc(b.title)}" data-h="${COVERS.hue(id)??b.hue}" data-t="${esc(b.title)}" data-s="${n>1?n+" ta qism · ":""}${esc(b.levels.join(", "))}">${SCENE.book(id,esc(b.title))}</a>`}).join("")}</div>
+  <div class="rnav"><button data-turn="-1" aria-label="Oldingi kitob">‹</button><a id="rcap" href="#kutubxona"><b></b><small></small></a><button data-turn="1" aria-label="Keyingi kitob">›</button></div></div>`};
 const coverOf=l=>{const id=partOf(l),p=part(id);return p?COVERS.img(id,esc(full(p))):""};
 const flat=s=>s.toLowerCase().replace(/['`’‘ʻ]/g,"").replace(/\s+/g," ").trim();
 function shelf(){const el=$("shelf");if(!el)return;const q=flat(query);
-  el.innerHTML=(q.length>1?found(q):"")||(q.length>1?`<p class="hint">Hech narsa topilmadi. Boshqacha yozib ko‘ring.</p>`:sortBy(cat.books).map(card).filter(Boolean).join("")||'<p class="hint">Bu darajada kitob yo‘q.</p>')}
+  el.innerHTML=(q.length>1?found(q):"")||(q.length>1?`<p class="hint">Hech narsa topilmadi. Boshqacha yozib ko‘ring.</p>`:sortBy(cat.books).map(card).filter(Boolean).join("")||'<p class="hint">Bu darajada kitob yo‘q.</p>');SCENE.shelves(el)}
 const hits=l=>!level||l.includes(level);
 function card(b,i){
   const all=partsOf(b.id),ps=all.filter(p=>hits(p.levels.length?p.levels:b.levels));if(level&&!ps.length&&(all.length||!hits(b.levels)))return"";
@@ -78,7 +79,7 @@ function card(b,i){
   return `<article class="book u" id="book-${b.id}" style="--h:${b.hue};--i:${i}">
     <div class="binfo"><h2>${esc(b.title)}</h2><p>${esc(b.about)}</p><div class="tags">${b.levels.map(l=>`<span>${esc(l)}</span>`).join("")}</div>
     ${gs.length>1?`<div class="seg two" role="group" aria-label="Turi">${gs.map(x=>`<button data-l="grp" data-b="${b.id}" data-v="${esc(x)}" aria-pressed="${x===g}">${esc(x||"Asosiy")}</button>`).join("")}</div>`:""}
-    <div class="pchips">${list.map((p,k)=>{const one=p.title===b.title;return `<a href="#qism-${p.id}" class="${ready(p)?"on":""}" style="--k:${k}" aria-label="${esc(full(p))}${ready(p)?"":", tez orada"}">${COVERS.img(p.id,esc(full(p)))}<span>${one?"Ochish":/^\d+$/.test(p.title)?p.title+"-kitob":esc(p.title)}</span></a>`}).join("")||soon}</div>
+    <div class="pchips">${list.map((p,k)=>{const one=p.title===b.title;return `<a href="#qism-${p.id}" class="${ready(p)?"on":""}" style="--k:${k}" aria-label="${esc(full(p))}${ready(p)?"":", tez orada"}">${SCENE.book(p.id,esc(full(p)))}<span>${one?"Ochish":/^\d+$/.test(p.title)?p.title+"-kitob":esc(p.title)}</span></a>`}).join("")||soon}</div>
     ${list.length?`<small class="hint">${n===list.length?"Hammasi ochiq":n?`${n} ta qismi ochiq, qolgani tez orada`:"Tez orada"}</small>`:""}
     ${tools(`<button class="btn" data-l="book" data-id="${b.id}">${svg("pen")}Kitob</button><button class="btn" data-l="part" data-b="${b.id}">${svg("plus")}Qism</button>`)}</div></article>`}
 function found(q){
@@ -98,7 +99,7 @@ function partPage(){
   if(!p){app.innerHTML=top("Topilmadi","Bu qism yo‘q yoki o‘chirilgan",["#kutubxona","Kutubxona"])+`<main class="in">${box('<p>Kutubxonadan boshqa kitob tanlang.</p><a class="btn signal" href="#kutubxona">Kutubxona</a>')}</main>`;refresh(partPage);return}
   if(isApp(p))return renderCourse(false,tools(`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`));
   const us=unitsOf(p.id),first=us.find(u=>u.ready);
-  app.innerHTML=top(full(p),(p.levels.join(", ")||"")+(us.length?` · ${us.length} ta bo‘lim`:""),["#kutubxona","Kutubxona"],hueOf(p),"",COVERS.img(p.id,esc(full(p)),"lg"))+`<main class="in u" style="--h:${hueOf(p)}">
+  app.innerHTML=top(full(p),(p.levels.join(", ")||"")+(us.length?` · ${us.length} ta bo‘lim`:""),["#kutubxona","Kutubxona"],hueOf(p),"",SCENE.book(p.id,esc(full(p)),"lg"))+`<main class="in u" style="--h:${hueOf(p)}">
     ${p.note?`<p class="card">${esc(p.note)}</p>`:""}
     ${first?`<a class="btn signal center" href="#dars-${first.id}">Boshlash: ${esc(first.title)}</a>`:""}
     ${tools(`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)}
@@ -338,5 +339,5 @@ document.getElementById("app").addEventListener("click",async e=>{
   else if(a==="dellesson")deleteLesson(b)});
 
 const PG={library,part:partPage,lesson:lessonPage,edit:editor};
-return{fan,coverOf,page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
+return{coverOf,page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
   nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,play,units:()=>cat.units,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();

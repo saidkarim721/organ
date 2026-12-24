@@ -11,7 +11,7 @@ function mine(force){const m=ACC.me();if(!m)return Promise.resolve(null);
   return job||(job=call("my_points",{}).then(d=>{if(who===m.id){data=d;at=Date.now()}return d}).finally(()=>{job=null}))}
 /* oxirgi ko‘rilganidan beri qo‘shilgan ball */
 function gained(total){let old=null;try{old=localStorage.getItem(SAW);localStorage.setItem(SAW,total)}catch(e){}return old===null?0:Math.max(0,total-old)}
-const levelCard=d=>{const l=level(d.total),a=need(l),b=need(l+1);return `<section class="card lvl"><div class="lring">${ring(100*(d.total-a)/(b-a),l)}</div><div><h2>${l}-daraja</h2><p><b data-n="${d.total}">${d.total}</b> ball</p><p class="hint">Keyingi darajagacha ${b-d.total} ball</p></div></section>`};
+const levelCard=d=>{const l=level(d.total),a=need(l),b=need(l+1);return `<section class="card lvl"><div class="lring">${ring(100*(d.total-a)/(b-a),"")}${SCENE.coin(l,"lvc")}</div><div><h2>${l}-daraja</h2><p><b data-n="${d.total}">${d.total}</b> ball</p><p class="hint">Keyingi darajagacha ${b-d.total} ball</p></div></section>`};
 const count=root=>root.querySelectorAll("[data-n]").forEach(e=>FX.count(e,+e.dataset.n,""));
 
 /* bosh sahifa va profildagi joylar: SQL hali ishlamagan yoki internet yo‘q bo‘lsa, shunchaki chiqmaydi */
@@ -36,7 +36,7 @@ function page(quiet){return view("Reyting","Guruhingiz bilan bellashing",["#home
   return{desc:g.name,html:`${d.groups.length>1?`<nav class="ltabs" aria-label="Guruhlar">${d.groups.map(x=>`<a href="#reyting-${x.id}" ${x.id===g.id?'aria-current="page"':""}>${esc(x.name)}</a>`).join("")}</nav>`:""}
     <div class="seg two" role="group" aria-label="Davr"><button data-r="week" aria-pressed="${weekly}">Shu hafta</button><button data-r="all" aria-pressed="${!weekly}">Umumiy</button></div>
     ${!rows.length?box('<h2>Guruhda hali o‘quvchi yo‘q</h2>'):!top.length?box(`<h2>${weekly?"Yangi hafta boshlandi":"Hali ball yo‘q"}</h2><p>${teacher?"O‘quvchilar mashq bajarishi bilan reyting shu yerda chiqadi.":"Birinchi bo‘lib mashq bajaring va 1-o‘rinni oling."}</p>${teacher?"":'<a class="btn signal" href="#kutubxona">Mashq bajarish</a>'}`):""}
-    ${pod.length?`<div class="podium">${[1,0,2].map(k=>{const r=pod[k];return `<div class="p${k+1} ${r.me?"me":""}"><span class="pface" aria-hidden="true">${esc([...r.name][0].toUpperCase())}</span><b>${esc(r.name)}${r.me?" (siz)":""}</b><span class="ppt">${r.pts} ball</span><i><em>${r.place}</em></i></div>`}).join("")}</div>`:""}
+    ${pod.length?`<div class="podium">${[1,0,2].map(k=>{const r=pod[k];return `<div class="p${k+1} ${r.me?"me":""}"><span class="pface" aria-hidden="true">${esc([...r.name][0].toUpperCase())}</span><b>${esc(r.name)}${r.me?" (siz)":""}</b><span class="ppt">${r.pts} ball</span><i class="blk"><s></s><em>${r.place}</em></i></div>`}).join("")}</div>`:""}
     ${top.length&&list?`<ol class="rank">${list}</ol>`:""}${own}${how}`,bind}},quiet)}
 const bind=()=>{const l=app.querySelector(".lvl");if(l)count(l)};
 document.getElementById("app").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;weekly=b.dataset.r==="week";app.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",x===b));FX.sfx.tap();page(true)});

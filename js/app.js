@@ -258,9 +258,8 @@ function totals(filter){let r=0,w=0;for(const key in S.st){const [u,k]=key.split
 const gsteps=u=>(S.read[u]?1:0)+GK.filter(k=>(S.best["x"+u+k]||0)>=70).length;
 const prog=u=>isG(u)?20*gsteps(u):pct(WORDS.filter(w=>w.u===u));
 const missList=()=>Object.entries(S.miss).filter(([id,m])=>m[0]>0&&itemOf(id)).sort((a,b)=>b[1][0]-a[1][0]||b[1][2]-a[1][2]);
-/* mashq oxirida qizil ruchkada chiziladigan baho; 50% dan past natijaga qo‘yilmaydi */
-const DIGIT={5:"M62 27H41l-4 23c13-8 29-1 27 15-3 16-22 19-32 8",4:"M53 25L31 59h38M59 45v38",3:"M36 31c10-11 28-5 24 9-3 9-12 10-14 10 12 0 22 8 16 20-6 14-24 13-30 3"};
-const gradeMark=p=>{const g=p>=90?5:p>=70?4:p>=50?3:0;return g?`<svg class="grade" viewBox="0 0 100 100" role="img" aria-label="Baho: ${g}"><path pathLength="1" d="${DIGIT[g]}"/><path class="loop" pathLength="1" d="M76 19c22 20 15 70-26 72C8 92 2 45 27 20 45 3 75 9 86 31"/></svg>`:""};
+/* mashq oxirida aylanib tushadigan medal: 5 oltin, 4 kumush, 3 bronza; 50% dan pastga berilmaydi */
+const gradeMark=p=>{const g=p>=90?5:p>=70?4:p>=50?3:0;return g?SCENE.coin(g,"grade g"+g,"Baho: "+g):""};
 const ring=(p,label,cls="")=>`<svg class="ring ${cls}" viewBox="0 0 100 100" role="img" aria-label="${Math.round(p)} foiz"><circle cx="50" cy="50" r="42"/><circle class="v" cx="50" cy="50" r="42" pathLength="100" style="--p:${Math.max(0,Math.min(100,p))}"/></svg><b>${label}</b>`;
 const soundBtn=()=>`<button class="btn icon" data-a="sound" aria-label="${S.sound?"Ovozni o‘chirish":"Ovozni yoqish"}">${S.sound?SND:MUTE}</button>`;
 
@@ -288,15 +287,12 @@ function nextUnit(){if(prog(S.last)<100)return S.last;const i=ALL.indexOf(S.last
 function renderHome(quiet){
   const me=ACC.me(),staff=me&&me.role!=="student",go1=resume(),all=totals(),today=S.days[day()]||0,wait=me?CLS.tally():0;
   const main=staff?["#vazifalar",wait?`Ishlarni tekshirish (${wait})`:"Guruhlarim"]:go1?[go1.h,"Davom etish"]:["#kutubxona","Kitob tanlash"];
-  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero home ${go1&&!staff?"last":""}"><div class="in">
+  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero home"><div class="in">
     <div class="brand"><span>O‘rgan</span><div>${soundBtn()}${ACC.badge()}</div></div>
-    <div class="htop">
-      ${go1&&!staff?`<a class="lastc" href="${go1.h}" aria-hidden="true" tabindex="-1">${LIB.coverOf(go1.h)}</a>`:""}
-      <div class="htx"><h1>${me?`Salom, <span class="nm">${esc(me.name)}</span>!`:"Ingliz tilini kitobdan o‘rganing"}</h1>
-      <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`<b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Tanish kitoblar bo‘yicha qisqa dars va mashqlar. Boshlash bepul."}</p></div>
-    </div>
+    <div class="htx"><h1>${me?`Salom, <span class="nm">${esc(me.name)}</span>!`:"Ingliz tilini kitobdan o‘rganing"}</h1>
+      <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`Oxirgi darsingiz: <b>${esc(go1.t)}</b>, ${esc(go1.s)}`:"Tanish kitoblar bo‘yicha qisqa dars va mashqlar. Boshlash bepul."}</p></div>
+    ${LIB.covers(go1&&!staff?go1.h:"")}
     <div class="cta"><a class="btn signal" href="${main[0]}">${main[1]}</a><button class="btn" id="install" data-a="install">Ilovani o‘rnatish</button></div>
-    ${go1||staff?"":LIB.fan()}
   </div></header>
   <main class="in">
     ${staff?"":go1||me?`<section class="stats" aria-label="Bugungi natija">
@@ -306,12 +302,10 @@ function renderHome(quiet){
     </section>`:`<ol class="steps3"><li style="--i:0"><span>1</span><b>Kitob tanlang</b><small>O‘z darajangizga mosini</small></li><li style="--i:1"><span>2</span><b>Mashq qiling</b><small>Xatoingiz tushuntiriladi</small></li><li style="--i:2"><span>3</span><b>Bellashing</b><small>Guruhingiz reytingida</small></li></ol>`}
     ${staff?"":PLAY.homeBox()}
     <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="hrank"></div><div id="hprem"></div></div>
-    <div class="uhd"><h2 class="h">Kitoblar</h2><a class="allb" href="#kutubxona">Hammasi ›</a></div>
-    <div class="covers">${LIB.covers()}</div>
     ${staff?"":PLAY.homeGames()}
     <div class="foot"><span id="sync">${sync.text()}</span></div>
   </main></div>`;
-  showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home();if(!staff)PLAY.homePremium()}
+  if(quiet)SCENE.mount(true);showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home();if(!staff)PLAY.homePremium()}
 const todoText=(n,staff)=>n?staff?`${n} ta ish tekshirishni kutyapti`:`${n} ta vazifa kutyapti`:staff?"Guruhlar va topshirilgan ishlar":"Ustozingiz bergan ishlar";
 
 /* ---------- Destination B1 sahifasi: kutubxonadagi kitoblardan biri ---------- */
@@ -322,7 +316,7 @@ function renderCourse(quiet,extra=courseTools){courseTools=extra;
   const all=totals(),miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero course u" style="--h:${COVERS.hue("destination-b1")}"><div class="in">
     <div class="brand"><a class="btn ghost small" href="#kutubxona">← Kutubxona</a><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
-    <div class="htop">${COVERS.img("destination-b1","","lg")}<div class="htx"><h1>Destination B1</h1>
+    <div class="htop">${SCENE.book("destination-b1","Destination B1","lg")}<div class="htx"><h1>Destination B1</h1>
     <p>${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p></div></div>
     <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal" data-a="first">Boshlash: Unit 1</button>'}</div>
     <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
@@ -727,7 +721,7 @@ function rows(){
 }
 
 /* ---------- tahlil va xatolar ---------- */
-const sub=(title,desc,back=["#home","Bosh sahifa"])=>`<header class="uhead u" style="--h:262"><div class="in"><div class="nav"><a class="btn" href="${back[0]}">← ${back[1]}</a><div>${soundBtn()}</div></div><div class="title"><div><h1>${title}</h1><p>${desc}</p></div></div></div></header>`;
+const sub=(title,desc,back=["#home","Bosh sahifa"])=>`<header class="uhead u" style="--h:262"><div class="in"><div class="nav"><a class="btn" href="${back[0]}">← ${back[1]}</a><div>${soundBtn()}</div></div><div class="title"><div><h1>${title}</h1><p>${desc}</p></div>${SCENE.prop(page)}</div></div></header>`;
 function renderStats(){
   const all=totals(),miss=missList(),known=WORDS.filter(learned).length;
   const rowsOf=[[GORDER,GK],[ORDER,VK]],skills=GK.concat(VK).map(k=>({k,...totals((u,x)=>x===k)}));
@@ -984,7 +978,7 @@ function route(){
     if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(PLAY.owns(page))PLAY.render();else if(page!=="home")ACC.render(page);else renderHome();
     if(h===COURSE){const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
-  LIB.nav();window.scrollTo(0,0);
+  LIB.nav();SCENE.after();window.scrollTo(0,0);
 }
 const MODES=["learn","card","ex","test","write","match","list"];
 function parse(){const m=location.hash.match(/^#unit-(\d+|all|gram)(?:\/([a-z]+))?(?:\/([a-z]+))?$/);if(!m)return null;
@@ -1002,13 +996,12 @@ function applyMode(r){
 }
 const at=(mode,kind)=>go("#unit-"+unit+"/"+mode+(kind?"/"+kind:""));
 function navigate(){
-  if(!same(parse())&&document.startViewTransition&&!FX.reduce){const c=tapped&&tapped.isConnected&&!document.querySelector(".uhead .cov,.course .cov")?tapped:null;tapped=null;if(c)c.style.viewTransitionName="cov";const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
+  if(!same(parse())&&document.startViewTransition&&!FX.reduce&&!SCENE.flying){const t=document.startViewTransition(route);t.ready.catch(()=>{});t.finished.catch(()=>{})}
   else route();
 }
 function go(target,opts){pending=opts||null;if(location.hash===target)navigate();else location.hash=target}
-let armed=null,tapped=null;
+let armed=null;
 app.addEventListener("click",e=>{
-  const cv=e.target.closest("a");tapped=cv?[...cv.querySelectorAll(".cov")].pop()||null:null;
   const card=e.target.closest("a.urow");
   if(card){app.querySelectorAll(".ico").forEach(i=>i.style.viewTransitionName="");const i=card.querySelector(".ico");if(i)i.style.viewTransitionName="uico"}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;

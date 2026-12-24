@@ -19,10 +19,10 @@ function homeBox(){const l=QS(),n=l.filter(x=>x[1]).length,s=streak();
     <ul class="qlst">${l.map(([t,ok,c])=>`<li class="${ok?"ok":""}"><span aria-hidden="true">${ok?CHK:""}</span><b>${t}</b><small>${c}</small></li>`).join("")}</ul>
     <div class="wkdays" role="img" aria-label="Oxirgi 7 kun: ${s} kunlik seriya">${week()}</div></section>`}
 const homeGames=()=>`<div class="uhd"><h2 class="h">Tez o‘yinlar</h2></div><section class="games">
-  <button data-a="quick" data-m="match"><b>Juftlash</b><small>${S.best.m?`Rekord: ${S.best.m} soniya`:"Vaqtga qarshi"}</small></button>
-  <button data-pl="lucky"><b>Omadli mashq</b><small>Tasodifiy mavzu</small></button>
-  <a href="#unit-all/test"><b>So‘z ovi</b><small>Tarjimasini toping</small></a>
-  <a href="#unit-all/write"><b>Kim xatosiz?</b><small>Inglizchasini yozing</small></a></section>`;
+  <button data-a="quick" data-m="match">${SCENE.cards()}<b>Juftlash</b><small>${S.best.m?`Rekord: ${S.best.m} soniya`:"Vaqtga qarshi"}</small></button>
+  <button data-pl="lucky">${SCENE.dice()}<b>Omadli mashq</b><small>Tasodifiy mavzu</small></button>
+  <a href="#unit-all/test">${SCENE.target()}<b>So‘z ovi</b><small>Tarjimasini toping</small></a>
+  <a href="#unit-all/write">${SCENE.keycap()}<b>Kim xatosiz?</b><small>Inglizchasini yozing</small></a></section>`;
 async function homePremium(){const el=$("hprem");if(!el||!ACC.me())return;await status();if($("hprem")!==el||!st.ok||premiumOn())return;
   el.innerHTML='<a class="hcard goldc u" style="--h:44" href="#premium"><span><b>Premium</b><small>Har mavzuda to‘liq mashq va test</small></span><span class="arr" aria-hidden="true">›</span></a>'}
 function lucky(){const us=cat0().filter(u=>u.ready);if(!ACC.me()||!us.length)return go("#unit-"+pickOne(ALL)+"/ex");go("#dars-"+pickOne(us).id)}
