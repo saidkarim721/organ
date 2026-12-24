@@ -27,7 +27,7 @@ const TEXT={invalid_credentials:"Login yoki parol noto‘g‘ri.",user_already_e
   signup_disabled:"Ro‘yxatdan o‘tish hozircha yopiq.",not_admin:"Bu amal faqat admin uchun.",not_allowed:"Bu amalga ruxsat yo‘q.",self:"O‘z hisobingizda buni qilib bo‘lmaydi.",not_found:"Topilmadi. Sahifani yangilang."};
 function say(e){
   if(!navigator.onLine||e.name==="AuthRetryableFetchError"||/fetch|network/i.test(e.message||""))return"Internetga ulanib bo‘lmadi. Aloqani tekshirib, qayta urinib ko‘ring.";
-  return TEXT[e.code]||TEXT[e.message]||(/Database error saving/i.test(e.message||"")?"Bu login band yoki ruxsat etilmagan. Boshqasini tanlang.":"Bajarilmadi. Birozdan keyin qayta urinib ko‘ring.")}
+  return TEXT[e.code]||TEXT[e.message]||(e.code==="42P01"||e.code==="PGRST205"||e.code==="PGRST202"?"Baza hali tayyor emas. Admin 2-kutubxona.sql ni ishga tushirishi kerak.":"")||(/Database error saving/i.test(e.message||"")?"Bu login band yoki ruxsat etilmagan. Boshqasini tanlang.":"Bajarilmadi. Birozdan keyin qayta urinib ko‘ring.")}
 const need=r=>{if(r.error)throw r.error;return r.data};
 
 /* natijani bazada saqlash */
@@ -85,7 +85,7 @@ function profile(){
   const done=ALL.filter(u=>prog(u)>=100).length,words=WORDS.filter(learned).length;
   app.innerHTML=sub(esc(me.name),`@${esc(me.nick)} · ${ROLE[me.role]}`)+`<main class="in">
     <section class="stats"><div class="stat"><div><b>${streak()}</b><small>kunlik seriya</small></div></div><div class="stat"><div><b>${done}</b><small>tugatilgan unit</small></div></div><div class="stat"><div><b>${words}</b><small>yodlangan so‘z</small></div></div></section>
-    ${me.role==="admin"?`<a class="btn signal center" href="#admin">Admin panel</a>`:""}
+    ${me.role==="admin"?`<div class="row-btns"><a class="btn signal" href="#admin">Admin panel</a><a class="btn" href="#kutubxona">Kutubxonani boshqarish</a></div>`:""}
     <div id="treq"></div>
     <details class="xfold"><summary>Ismni o‘zgartirish</summary>${form("fn",field("name","Ism yoki taxallus",`type="text" maxlength="30" required value="${esc(me.name)}"`,"Reytingda shu ko‘rinadi. Familiya yozish shart emas."),"Saqlash")}</details>
     <details class="xfold"><summary>Parolni o‘zgartirish</summary>${form("fp",field("pw","Yangi parol",PASS("new-password"),"Kamida 8 ta belgi."),"Yangilash")}</details>
@@ -96,7 +96,7 @@ function profile(){
     await lib();need(await sb.auth.updateUser({password:p}));$("pw").value="";toast("Parol yangilandi")});
   $("out").onclick=async e=>{const b=e.currentTarget,force=b.dataset.force;b.disabled=true;
     if(!await sync.flush()&&!force){b.disabled=false;b.dataset.force=1;b.textContent="Baribir chiqish";toast("Oxirgi natija hisobga saqlanmadi. Chiqsangiz, u yo‘qoladi");return}
-    busy=true;try{await lib();await sb.auth.signOut({scope:"local"})}catch(x){}put(AUTH,null);busy=false;sync.detach();remember(null);put(OWNER,null);wipe();go("#home")};
+    busy=true;try{await lib();await sb.auth.signOut({scope:"local"})}catch(x){}put(AUTH,null);busy=false;sync.detach();remember(null);LIB.forget();put(OWNER,null);wipe();go("#home")};
   if(me.role==="student")teacherBox()}
 async function teacherBox(){
   const ask=(t="")=>{const el=$("treq");if(!el)return;el.innerHTML=`<details class="xfold"><summary>Men ustozman</summary>${form("ft",t+field("note","Ismingiz va qayerda dars berasiz",'type="text" maxlength="200" required',"Buni faqat admin ko‘radi."),"So‘rov yuborish")}</details>`;
@@ -136,4 +136,4 @@ async function users(){
   catch(e){const el=$("users");if(el&&n===turn)el.innerHTML=`<p class="ferr">${say(e)}</p>`}}
 
 const VIEW={login:()=>me?profile():login(),signup:()=>me?profile():signup(),profile,admin};
-return{start,badge,page:h=>on&&PAGES[h]||null,render:p=>VIEW[p]()}})();
+return{start,badge,me:()=>me,lib,need,say,form,field,bind,twice,page:h=>on&&PAGES[h]||null,render:p=>VIEW[p]()}})();
