@@ -569,3 +569,27 @@ main{padding-block:20px 44px;display:flex;flex-direction:column;gap:16px}
 .mfb{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .mfb:empty{display:none}
 #fin{display:flex;flex-direction:column}
+
+/* ---------- hisob ---------- */
+.btn.small{padding:8px 16px}
+.brand .avatar{background:var(--signal);border-color:var(--signal);color:var(--signal-ink);font:800 1rem var(--display)}
+.acc{width:100%;max-width:440px;margin-inline:auto;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;font-weight:700}
+.field input,.arow select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font:500 1rem var(--body)}
+.field small,.acc .hint{color:var(--muted);font-weight:400}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.6;cursor:default}
+.ferr{color:var(--bad);background:var(--bad-bg);border-radius:12px;padding:10px 14px;width:100%}
+.xfold{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.xfold summary{cursor:pointer;padding:15px 16px;font-weight:700}
+.xfold .card{border:0;background:none;padding-top:4px;margin-inline:0;animation:none}
+.center{align-self:center}
+.alist{width:100%;display:flex;flex-direction:column}
+.arow{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.arow:first-child{border-top:0}
+.arow small{color:var(--muted)}
+.arow .row-btns{justify-content:flex-start}
+.arow select{width:auto;padding:10px 12px}
+.arow .out:empty{display:none}
+.code{font:700 1.15rem ui-monospace,Consolas,monospace;letter-spacing:.06em;user-select:all}
+.acc .hint a{color:var(--data);font-weight:700;text-decoration:underline}

@@ -201,7 +201,7 @@ function record(u,k,ok,missId,err){
 
 /* hisobga sinxronlash (db) */
 const sync=(()=>{
-  let ref=null,ready=false,last="",timer=0,busy=false,again=false,state="local";
+  let ref=null,ready=false,last="",timer=0,job=Promise.resolve(),state="local";
   const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
   const pick=()=>({read:S.read,known:S.known,st:S.st,miss:S.miss,err:S.err,days:S.days,best:S.best,resetAt:S.resetAt||0});
   const join=(a={},b={},f)=>{const o=Object.assign({},a);for(const k in b)o[k]=k in o?f(o[k],b[k],k):b[k];return o};
@@ -216,33 +216,28 @@ const sync=(()=>{
       best:join(a.best,b.best,(x,y,k)=>k[0]==="m"?Math.min(x,y):Math.max(x,y))}}
   const show=s=>{state=s;const el=$("sync");if(el)el.textContent=text()};
   const text=()=>({local:"Natija shu qurilmada saqlanadi.",ok:"Natija hisobingizda saqlanadi va boshqa qurilmangizda ham ochiladi.",wait:"Hisobingizga hozircha ulanib bo‘lmadi. Natija shu qurilmada saqlanyapti.",err:"Hisobga saqlab bo‘lmadi. Natija shu qurilmada turibdi."}[state]);
-  function later(){if(!ref||!ready)return;clearTimeout(timer);timer=setTimeout(push,2500)}
-  async function push(){
-    if(!ref||!ready)return;if(busy){again=true;return}
-    const cur=pick();if(!Object.keys(cur.known).length&&!Object.keys(cur.st).length&&!Object.keys(cur.days).length&&!Object.keys(cur.read).length&&!cur.resetAt)return;
-    const blob=stable(cur);if(blob===last)return;
-    busy=true;const before=last;last=blob;
-    try{await ref.set({v:2,blob});show("ok")}catch(e){last=before;show("err")}
-    busy=false;if(again){again=false;later()}}
-  async function start(){
+  const empty=c=>!["known","st","days","read"].some(k=>Object.keys(c[k]).length)&&!c.resetAt;
+  function later(){if(!ref||!ready)return;clearTimeout(timer);timer=setTimeout(push,8000)}
+  /* hisobdagi natijani qurilmadagisi bilan birlashtiradi */
+  async function pull(fresh){
+    const mine=ref,remote=await mine.load();if(ref!==mine)return;
+    if(fresh)S.resetAt=remote&&remote.resetAt||0;/* egasiz qurilmadagi “o‘chirish” hisobga tegmaydi */
+    if(remote){const before=stable(pick());Object.assign(S,merge(pick(),remote));local();last=stable(remote);
+      if(stable(pick())!==before&&unit===null&&page==="home")renderHome(true)}
+    ready=true}
+  /* true: hammasi saqlangan, false: saqlanmagan yoki hisobga ulanmagan */
+  function push(){clearTimeout(timer);if(!ref)return Promise.resolve(false);return job=job.then(run,run)}
+  async function run(){
+    const mine=ref;if(!mine)return true;
     try{
-      if(!window.claude||!window.claude.use)return;
-      const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
-      if(!db||!user)return;const uid=await user.id();if(!uid)return;
-      ref=db.doc("data/users/"+uid+"/progress");
-      const slow=setTimeout(()=>show("wait"),10000);
-      ref.onSnapshot(snap=>{
-        if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
-        clearTimeout(slow);ready=true;
-        if(snap.exists){const blob=snap.data().blob;
-          if(typeof blob==="string"&&blob!==last){
-            let remote=null;try{remote=JSON.parse(blob)}catch(e){}
-            if(remote){const before=stable(pick()),m=merge(pick(),remote);Object.assign(S,m);local();last=blob;
-              if(stable(m)!==before&&unit===null&&page==="home")renderHome(true)}}}
-        show("ok");later();
-      },()=>{clearTimeout(slow);show("err")});
-    }catch(e){}}
-  return{start,later,text,flush:()=>{clearTimeout(timer);push()}}})();
+      if(!ready)await pull(false);
+      for(let i=0;i<4&&ref===mine;i++){
+        const cur=pick(),blob=stable(cur);if(blob===last||empty(cur)){show("ok");return true}
+        if(await mine.save(cur)){last=blob;show("ok")}else await pull(false)}
+      return ref!==mine||stable(pick())===last
+    }catch(e){if(ref===mine)show(ready?"err":"wait");return false}}
+  async function attach(r,fresh,done){clearTimeout(timer);ref=r;ready=false;last="";try{await pull(fresh)}catch(e){show("wait");ref=null;throw e}done();await push()}
+  return{later,text,attach,live:()=>!!ref,flush:push,fail:()=>show("wait"),detach:()=>{clearTimeout(timer);ref=null;ready=false;last="";show("local")}}})();
 
 /* ---------- umumiy ---------- */
 let unit=null,page="home",cat="all",queue=[],size=0,quiz=null,typ=null,X=null,M=null,timer=null,clock=null,find="",pending=null,combo=0,stopSky=null,lastUnit=null;
@@ -285,7 +280,7 @@ function renderHome(quiet){
   const all=totals(),today=S.days[day()]||0,miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
   if(stopSky)stopSky();
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
-    <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}</div></div>
+    <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
     <h1><span style="--i:0">Ingliz tilini</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
     <p>Destination B1 tartibida ${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
     <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal glow" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: Unit 1</button>'}<button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
@@ -951,8 +946,8 @@ function route(){
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
-    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":"home";
-    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else{renderHome();
+    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||"home";
+    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(page!=="home")ACC.render(page);else{renderHome();
       const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   window.scrollTo(0,0);
@@ -1049,5 +1044,5 @@ document.addEventListener("animationend",e=>{if(e.animationName==="shake")e.targ
 window.addEventListener("hashchange",navigate);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)sync.flush()});
 route();
-sync.start();
+ACC.start();
 
