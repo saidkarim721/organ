@@ -2,7 +2,7 @@
 const PLAY=(()=>{
 const need=ACC.need,say=ACC.say,DOING="organ-quest-v1";
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const PLANE='<svg viewBox="-14 -13 34 26" aria-hidden="true"><path d="M18 0L-12-11-5 0z" fill="#fff" stroke="none"/><path d="M18 0L-12 11-5 0z" fill="#ffd97a" stroke="none"/></svg>';
+const CHK='<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 13l5 5L20 6"/></svg>';
 const EAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
 const norm=t=>t.toLowerCase().replace(/[‘’ʻʼ`“”–—]/g,c=>"‘’ʻʼ`".includes(c)?"'":"“”".includes(c)?'"':"-").replace(/\s+/g," ").replace(/[\s.,!?;:]+$/,"").trim();
 const premiumOn=()=>{const m=ACC.me();return !!m&&(m.role!=="student"||!!(st.until&&new Date(st.until)>new Date()))};
@@ -10,21 +10,21 @@ const premiumOn=()=>{const m=ACC.me();return !!m&&(m.role!=="student"||!!(st.unt
 /* ---------- kunlik topshiriq va o‘yinlar (bosh sahifa) ---------- */
 const quest=()=>{const q=get(DOING);return q&&q.d===day()?q:{d:day()}};
 function did(k){const q=quest();if(q[k])return;q[k]=1;put(DOING,q);prize()}
-const QS=()=>{const q=quest(),n=Math.min(10,S.days[day()]||0);return[["✏️","10 ta to‘g‘ri javob",n>=10,`${n} / 10`],["🔥","5 ta ketma-ket to‘g‘ri",!!q.combo,q.combo?"1 / 1":"0 / 1"],["🏁","Bitta mashqni 70% bilan tugatish",!!q.lesson,q.lesson?"1 / 1":"0 / 1"]]};
-function prize(){const q=quest();if(q.won||!QS().every(x=>x[2]))return;q.won=1;put(DOING,q);setTimeout(()=>{FX.confetti();toast("🎁 Bugungi 3 ta topshiriq bajarildi!")},900)}
+const QS=()=>{const q=quest(),n=Math.min(10,S.days[day()]||0);return[["10 ta to‘g‘ri javob",n>=10,`${n} / 10`],["5 ta ketma-ket to‘g‘ri",!!q.combo,q.combo?"1 / 1":"0 / 1"],["Bitta mashqni 70% bilan tugatish",!!q.lesson,q.lesson?"1 / 1":"0 / 1"]]};
+function prize(){const q=quest();if(q.won||!QS().every(x=>x[1]))return;q.won=1;put(DOING,q);setTimeout(()=>{toast("Bugungi 3 ta topshiriq bajarildi!")},900)}
 const WD=["Ya","Du","Se","Ch","Pa","Ju","Sh"];
-function week(){const t=new Date();return Array.from({length:7},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()-6+i);const n=S.days[day(d)]||0;return`<span class="${n?"hit":""} ${i===6?"now":""}" style="--i:${i}"><i>${n?"🔥":""}</i><small>${WD[d.getDay()]}</small></span>`}).join("")}
-function homeBox(){const l=QS(),n=l.filter(x=>x[2]).length,s=streak();
-  return`<section class="daily u" style="--h:262"><div class="dtop"><div><h2>Bugungi topshiriq</h2><p>${n===3?"Hammasi bajarildi. Ertaga yangisi!":s?`${s} kunlik seriya. Uzmang!`:"Uchtasini bajaring va sovg‘ani oching"}</p></div><span class="gift ${n===3?"open":""}" aria-hidden="true">${n===3?"🎉":"🎁"}</span></div>
-    <div class="wkdays" role="img" aria-label="Oxirgi 7 kun: ${s} kunlik seriya">${week()}</div>
-    <ul class="qlst">${l.map(([i,t,ok,c])=>`<li class="${ok?"ok":""}"><span aria-hidden="true">${ok?"✓":i}</span><b>${t}</b><small>${c}</small></li>`).join("")}</ul></section>`}
+function week(){const t=new Date();return Array.from({length:7},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()-6+i);const n=S.days[day(d)]||0;return`<span class="${n?"hit":""} ${i===6?"now":""}" style="--i:${i}"><i>${n?CHK:""}</i><small>${WD[d.getDay()]}</small></span>`}).join("")}
+function homeBox(){const l=QS(),n=l.filter(x=>x[1]).length,s=streak();
+  return`<section class="daily"><div class="dtop"><h2>Bugungi topshiriq</h2><p>${n===3?"Hammasi bajarildi. Ertaga yangisi beriladi.":s?`${s} kunlik seriya. Uzmang!`:`${n} / 3 bajarildi`}</p></div>
+    <ul class="qlst">${l.map(([t,ok,c])=>`<li class="${ok?"ok":""}"><span aria-hidden="true">${ok?CHK:""}</span><b>${t}</b><small>${c}</small></li>`).join("")}</ul>
+    <div class="wkdays" role="img" aria-label="Oxirgi 7 kun: ${s} kunlik seriya">${week()}</div></section>`}
 const homeGames=()=>`<div class="uhd"><h2 class="h">Tez o‘yinlar</h2></div><section class="games">
-  <button data-a="quick" data-m="match" style="--h:172"><span>⚡</span><b>Juftlash</b><small>${S.best.m?`Rekord: ${S.best.m} soniya`:"Vaqtga qarshi"}</small></button>
-  <button data-pl="lucky" style="--h:262"><span>🎲</span><b>Omadli mashq</b><small>Tasodifiy mavzu</small></button>
-  <a href="#unit-all/test" style="--h:32"><span>🎯</span><b>So‘z ovi</b><small>Tarjimasini toping</small></a>
-  <a href="#unit-all/write" style="--h:340"><span>⌨️</span><b>Kim xatosiz?</b><small>Inglizchasini yozing</small></a></section>`;
+  <button data-a="quick" data-m="match"><b>Juftlash</b><small>${S.best.m?`Rekord: ${S.best.m} soniya`:"Vaqtga qarshi"}</small></button>
+  <button data-pl="lucky"><b>Omadli mashq</b><small>Tasodifiy mavzu</small></button>
+  <a href="#unit-all/test"><b>So‘z ovi</b><small>Tarjimasini toping</small></a>
+  <a href="#unit-all/write"><b>Kim xatosiz?</b><small>Inglizchasini yozing</small></a></section>`;
 async function homePremium(){const el=$("hprem");if(!el||!ACC.me())return;await status();if($("hprem")!==el||!st.ok||premiumOn())return;
-  el.innerHTML='<a class="hcard goldc u" style="--h:44" href="#premium"><span class="hi">⭐</span><span><b>Premium</b><small>Har mavzuda to‘liq mashq va test</small></span><span class="arr" aria-hidden="true">›</span></a>'}
+  el.innerHTML='<a class="hcard goldc u" style="--h:44" href="#premium"><span><b>Premium</b><small>Har mavzuda to‘liq mashq va test</small></span><span class="arr" aria-hidden="true">›</span></a>'}
 function lucky(){const us=cat0().filter(u=>u.ready);if(!ACC.me()||!us.length)return go("#unit-"+pickOne(ALL)+"/ex");go("#dars-"+pickOne(us).id)}
 const pickOne=l=>l[Math.floor(Math.random()*l.length)],cat0=()=>LIB.units();
 
@@ -35,7 +35,7 @@ async function status(force){const m=ACC.me();if(!m){st={ok:false};who="";return
 const dmy=x=>new Date(x).toLocaleDateString("ru-RU");
 const PL=[[1,"1 oy"],[3,"3 oy"],[12,"1 yil"]],OFFER=[29000,69000,199000];let plan=1,pinfo="",redraw=null;
 const som=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"\u00a0"),TG=/^[A-Za-z]\w{3,31}$/;
-const offer=v=>{try{const o=JSON.parse(v);if(o&&Array.isArray(o.p)&&o.p.length===3&&o.p.every(n=>Number.isInteger(n)&&n>0))return{p:o.p,tg:TG.test(o.tg)?o.tg:"",card:/^\d{16}$/.test(o.card)?o.card:"",own:String(o.own||""),note:String(o.note||"")}}catch(e){}return null};
+const offer=v=>{try{const o=JSON.parse(v);if(o&&Array.isArray(o.p)&&o.p.length===3&&o.p.every(n=>Number.isInteger(n)&&n>0))return{p:o.p,tg:TG.test(o.tg)?o.tg:"",card:/^\d{16}$/.test(o.card)?o.card:"",own:String(o.own||""),note:String(o.note||"")}}catch(e){}const t=String(v||"").trim().replace(/^@/,"");return TG.test(t)?{p:OFFER,tg:t,card:"",own:"",note:""}:null};
 const card4=c=>c.replace(/(\d{4})(?=\d)/g,"$1 ");
 const INSIDE=[["4000 Essential Words 1–6","har bo‘limda gapda ishlatish va eshitib yozish: 2700 savol"],["Destination B2 va C1&C2","har bo‘limda mashq va yakuniy test: 810 savol"],["Reading Challenge 1–3","har matnga to‘liq test: 420 savol"],["Listening Strategies","28 ta qo‘shimcha audio mashq"],["Cambridge IELTS","Reading to‘liq savollari, Listening, 42 ta Writing va 28 ta Speaking topshirig‘i. IELTS matnlari testlar orasida takrorlanadi"]];
 async function page(){
@@ -44,7 +44,7 @@ async function page(){
     const tiles=buy&&o?`<div class="plans" role="group" aria-label="Muddatni tanlang">${PL.map(([n,t],i)=>`<button type="button" data-pl="plan" data-i="${i}" aria-pressed="${i===plan}"><b>${t}</b><span>${som(o.p[i])} so‘m</span><small>${n>1?`oyiga ${som(Math.round(o.p[i]/n/100)*100)}`:"sinab ko‘rish"}</small></button>`).join("")}</div>`:"";
     const pay=buy&&m&&asked&&o?`<ol class="paysteps"><li><b>${sum}</b> to‘lang (${name}).${o.card?` <span class="pcard"><b>${card4(o.card)}</b>${o.own?` <small>${esc(o.own)}</small>`:""} <button type="button" class="btn" data-pl="card">Nusxa olish</button></span>`:o.tg?" Karta raqamini Telegramda so‘rang.":""}</li><li>${o.tg?"Chekni Telegramda yuboring. Nikingiz xabarga o‘zi yoziladi.":"Chekni ustozingizga ko‘rsating."}</li><li>Admin tekshirib, premiumni ochadi.</li></ol>`:"";
     const act=!m?'<a class="btn signal" href="#royxat">Bepul hisob ochish</a><p class="hint">Avval hisob oching, keyin premium so‘raysiz.</p>':staff?'<p class="hint">Ustoz va adminga hamma mashq ochiq.</p>':!buy?'<a class="btn signal" href="#kutubxona">Mashqlarga o‘tish</a>':asked?`<p><b>So‘rovingiz yuborilgan.</b>${o?"":" Admin tasdiqlagach, hamma mashq ochiladi."}</p>${pay}${o&&o.tg?`<a class="btn signal" target="_blank" rel="noopener" href="https://t.me/${o.tg}?text=${encodeURIComponent(`Salom! O‘rgan premium: ${name}, ${sum}. Nikim: ${m.nick}`)}">Telegramda yozish</a>`:""}`:`<button class="btn signal" data-pl="ask">${on?"Uzaytirish":"Premium so‘rash"}</button>${o?'<p class="hint">Pul o‘zi yechilmaydi. To‘lov yo‘li keyingi qadamda chiqadi.</p>':""}`;
-    app.innerHTML=LIB.top("Premium","Har mavzuning to‘liq mashqi",["#home","Bosh sahifa"],44)+`<main class="in"><section class="panel pop goldp"><span class="big" aria-hidden="true">⭐</span><h2>${on?"Sizga hammasi ochiq":"To‘liq mashqlarni oching"}</h2>${till}${tiles}${act}
+    app.innerHTML=LIB.top("Premium","Har mavzuning to‘liq mashqi",["#home","Bosh sahifa"],44)+`<main class="in"><section class="panel pop goldp"><h2>${on?"Sizga hammasi ochiq":"To‘liq mashqlarni oching"}</h2>${till}${tiles}${act}
       ${buy&&pinfo&&(!o||o.note)?`<div class="pinfo">${LIB.fmt(o?o.note:pinfo)}</div>`:""}${buy?'<p class="hint">Yoshingiz 18 dan kichik bo‘lsa, to‘lovni ota-onangiz bilan qiling.</p>':""}
       <div class="cmp"><div><b>Tekin</b><ul><li>Destination B1 to‘liq</li><li>Har mavzuda boshlang‘ich mashq</li><li>Guruh, vazifa va reyting</li></ul></div><div class="gold"><b>Premium</b><ul><li>4300 dan ortiq qo‘shimcha savol</li><li>Yakuniy test va eshitib yozish</li><li>IELTS Listening, Writing, Speaking</li></ul></div></div>
       <details class="xfold"><summary>Premiumda aynan nima bor?</summary><div class="xin"><ul class="pin">${INSIDE.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join("")}</ul><p class="hint">Mashqlarni O‘rgan tuzgan, ular kitob matni emas.</p></div></details></section></main>`};
@@ -61,11 +61,11 @@ async function savePay(f){const p=[0,1,2].map(i=>+$("pp"+i).value.replace(/\D/g,
   const b=f.querySelector("button");b.disabled=true;try{const sb=await ACC.lib();need(await sb.rpc("admin_premium_info",{info:JSON.stringify({p,tg,card,own:$("pown").value.trim(),note:$("pnote").value.trim()})}));toast("Saqlandi")}catch(x){toast(say(x))}b.disabled=false}
 async function ask(b){b.disabled=true;try{const sb=await ACC.lib();need(await sb.rpc("request_premium",{}));toast("So‘rov yuborildi");await status(true);page()}catch(e){toast(say(e));b.disabled=false}}
 /* yopiq dars o‘rnida */
-const locked=(l,free)=>`<div class="panel pop goldp"><span class="big" aria-hidden="true">⭐</span><h2>${esc(l.title)}</h2><p>${l.n?`Bu premium mashq: ${l.n} ta savol.`:"Bu premium topshiriq."} Shu mavzuning boshlang‘ich mashqi tekin.</p><a class="btn signal" href="#premium">Premium haqida</a>${free?`<a class="btn" href="${free}">Tekin mashq</a>`:""}</div>`;
+const locked=(l,free)=>`<div class="panel pop goldp"><h2>${esc(l.title)}</h2><p>${l.n?`Bu premium mashq: ${l.n} ta savol.`:"Bu premium topshiriq."} Shu mavzuning boshlang‘ich mashqi tekin.</p><a class="btn signal" href="#premium">Premium haqida</a>${free?`<a class="btn" href="${free}">Tekin mashq</a>`:""}</div>`;
 
 /* ---------- dars sahifasidagi kirish oynasi ---------- */
 const script=l=>{const m=(l.body||"").match(/^([\s\S]*?)\n?\[\[audio\]\]\n([\s\S]*)$/);return m?{tip:m[1],text:m[2]}:null};
-const intro=(n,best)=>`<div class="panel pop startp"><span class="fly" aria-hidden="true">${PLANE}</span><h2>${n} ta savol</h2><p class="hint">${best?`Eng yaxshi natijangiz: ${best.best} / ${best.total}`:"Har javobdan keyin to‘g‘risini ko‘rasiz"}</p><button class="btn signal glow" data-pl="start">${best?best.best===best.total?"Yana o‘ynash":"Natijani oshirish":"Boshlash"}</button></div>`;
+const intro=(n,best)=>`<div class="panel pop startp"><h2>${n} ta savol</h2><p class="hint">${best?`Eng yaxshi natijangiz: ${best.best} / ${best.total}`:"Har javobdan keyin to‘g‘risini ko‘rasiz"}</p><button class="btn signal" data-pl="start">${best?best.best===best.total?"Yana o‘ynash":"Natijani oshirish":"Boshlash"}</button></div>`;
 /* Writing va Speaking uchun yozish maydoni va taymer */
 const NOTE="organ-pad-v1";
 const extra=l=>l.kind==="writing"?`<div class="wpad"><label class="field" for="pad"><span>Javobingiz</span><textarea id="pad" rows="10" spellcheck="false" placeholder="Shu yerga yozing. Matn shu qurilmada saqlanadi.">${esc((get(NOTE)||{})[l.id]||"")}</textarea></label><div class="padf"><span id="padn"></span><button class="btn small" data-pl="copy">Nusxa olish</button></div></div>`
@@ -93,7 +93,7 @@ async function start(x,b){/* {les,qs,hue,best,next,done} */
   el.addEventListener("click",click);el.addEventListener("keydown",keys);frame()}
 function close(){const el=$("game");if(!el)return;hush();el.remove();document.body.classList.remove("playing");const g=G;G=null;if(g&&g.from&&g.from.isConnected)g.from.focus()}
 function frame(){const el=$("game");
-  el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="O‘yindan chiqish">✕</button><div class="gway" role="progressbar" aria-label="Savollar" aria-valuemin="0" aria-valuemax="${G.list.length}"><i></i><span>${PLANE}</span></div><b class="gfire" id="gfire" hidden></b></header>
+  el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="O‘yindan chiqish">✕</button><div class="gway" role="progressbar" aria-label="Savollar" aria-valuemin="0" aria-valuemax="${G.list.length}"><i></i></div><b class="gfire" id="gfire" hidden></b></header>
     <main class="gmain ${G.txt?"withtext":""}">${G.txt?`<section class="gtext" id="gtext"><button class="btn small" data-g="text" aria-expanded="true">Matnni yashirish</button><div class="ltext">${LIB.fmt(G.txt)}</div></section>`:""}<section class="gq" id="gq"></section></main><footer class="gfoot" id="gfoot"></footer>`;
   draw()}
 const Q=()=>G.list[G.i];
@@ -109,13 +109,13 @@ function draw(){
   if(v.tiles)tiles();foot();
   const inp=$("ginp");if(inp){inp.oninput=()=>{G.val=inp.value;foot()};if(matchMedia("(hover: hover)").matches||G.i)inp.focus({preventScroll:true})}else $("gq").querySelector(".gask").focus({preventScroll:true});
   $("game").querySelector(".gmain").scrollTop=0;if(v.say)setTimeout(()=>{if(G&&Q()===q)voice(v.say)},250);else if(G.s&&!G.i&&!G.again)voice(G.s.text)}
-function fire(){const f=$("gfire");f.hidden=combo<2;f.textContent="🔥 "+combo}
+function fire(){const f=$("gfire");f.hidden=combo<2;f.textContent=combo+" ketma-ket"}
 function tiles(){const t=Q().v.tiles;$("gline").innerHTML=G.picked.map(i=>`<button data-g="un" data-i="${i}">${esc(t[i])}</button>`).join("")||'<span class="hint">So‘zlarni tartib bilan bosing</span>';
   $("gbank").innerHTML=t.map((w,i)=>`<button data-g="add" data-i="${i}" ${G.picked.includes(i)?"disabled":""}>${esc(w)}</button>`).join("");G.val=G.picked.length===t.length?G.picked.map(i=>t[i]).join(" "):""}
 function foot(r){const el=$("gfoot");
   if(G.state==="ask")el.innerHTML=Q().v.opts?"":`<button class="btn signal wide" data-g="check" ${G.val.trim()?"":"disabled"}>Tekshirish</button>`;
   else if(G.state==="wait")el.innerHTML='<button class="btn signal wide" disabled>Tekshirilmoqda…</button>';
-  else el.innerHTML=`<div class="gfb ${r.ok?"ok":"no"}" role="status"><b>${r.ok?pickOne(["To‘g‘ri!","Zo‘r!","Ajoyib!","Barakalla!"]):"To‘g‘ri javob:"}</b>${r.ok?"":`<span>${r.answers.slice(0,2).map(esc).join(" yoki ")}</span>`}</div><button class="btn signal wide" data-g="next">Davom etish</button>`}
+  else el.innerHTML=`<div class="gfb ${r.ok?"ok":"no"}" role="status">${r.ok?CHK:""}<b>${r.ok?pickOne(["To‘g‘ri!","Zo‘r!","Ajoyib!","Barakalla!"]):"To‘g‘ri javob:"}</b>${r.ok?"":`<span>${r.answers.slice(0,2).map(esc).join(" yoki ")}</span>`}</div><button class="btn signal wide" data-g="next">Davom etish</button>`}
 async function answer(val){
   if(G.state!=="ask"||!val.trim())return;const g=G,q=Q();G.state="wait";$("gq").classList.add("lock");foot();let r;
   if(G.again){const a=G.keys[q.id];r={ok:a.some(x=>norm(x)===norm(val)),answers:a}}
@@ -133,11 +133,11 @@ async function answer(val){
 function next(){if(G.state!=="done")return;hush();if(G.i<G.list.length-1){G.i++;const c=$("gq");c.classList.remove("lock");c.classList.remove("in2");void c.offsetWidth;c.classList.add("in2");return draw()}finish()}
 function finish(){const r=G.res,p=r.right/r.total,m=G.miss,el=$("game");
   if(G.again){if(m.length){G.list=shuffle(m);G.miss=[];G.i=0;return frame()}toast("Hamma xato tuzatildi!")}
-  const left=G.again?[]:m;el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="Yopish">✕</button></header><main class="gmain gend"><div class="score">${ring(100*p,`${r.right}/${r.total}`,p>=.8?"great":"")}</div><h2 tabindex="-1">${p===1?"Mukammal!":p>=.7?"Yaxshi natija!":"Yana bir urinib ko‘ring"}</h2>
-    <p class="hint">Eng yaxshi natijangiz: ${r.best} / ${r.total}</p><div class="stars" aria-hidden="true">${[.5,.7,1].map((k,i)=>`<span class="${p>=k?"on":""}" style="--i:${i}">★</span>`).join("")}</div>
+  const left=G.again?[]:m;el.innerHTML=`<header class="gtop"><button class="btn icon" data-g="quit" aria-label="Yopish">✕</button></header><main class="gmain gend"><div class="outcome"><div class="score">${ring(100*p,`${r.right}/${r.total}`,p>=.8?"great":"")}</div>${gradeMark(100*p)}</div><h2 tabindex="-1">${p===1?"Mukammal!":p>=.7?"Yaxshi natija!":"Yana bir urinib ko‘ring"}</h2>
+    <p class="hint">Eng yaxshi natijangiz: ${r.best} / ${r.total}</p>
     ${G.s?`<details class="xfold"><summary>Yozuv matni</summary><div class="xin"><p>${esc(G.s.text).replace(/ - /g,"<br>– ")}</p></div></details>`:""}</main>
     <footer class="gfoot">${left.length?`<button class="btn signal wide" data-g="again">Xatolarni tuzatish (${left.length})</button><button class="btn wide" data-g="go">${esc(G.next.t)}</button>`:`<button class="btn signal wide" data-g="go">${esc(G.next.t)}</button><button class="btn wide" data-g="redo">Yana o‘ynash</button>`}</footer>`;
-  el.querySelector("h2").focus();if(!G.again){if(p===1)FX.confetti();p>=.7?FX.sfx.win():FX.sfx.flip()}}
+  el.querySelector("h2").focus();if(!G.again){p>=.7?FX.sfx.win():FX.sfx.flip()}}
 function click(e){const b=e.target.closest("[data-g]");if(!b||b.disabled||!G)return;const a=b.dataset.g,i=+b.dataset.i;
   if(a==="quit"){if(G.state==="ask"&&G.i&&!G.res&&!ACC.twice(b,"Chiqish?"))return;close()}
   else if(a==="opt"){b.classList.add("pick");answer(Q().v.opts[i])}

@@ -64,7 +64,7 @@ function library(){
   shelf();refresh(shelf);if(want)setTimeout(()=>{const b=$("book-"+want);if(b){b.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"start"});b.classList.add("hot")}},80)}
 /* bosh sahifadagi javon: hamma kitob teng */
 const abbr=b=>esc(b.title.replace(/[^A-Z0-9]/g,"").slice(0,4)||b.title.slice(0,2));
-const covers=()=>sortBy(cat.books).map((b,i)=>{const ps=partsOf(b.id);return `<a class="hbook u" style="--h:${b.hue};--i:${i}" href="${ps.length===1?"#qism-"+ps[0].id:"#kutubxona/"+b.id}"><span class="cover" aria-hidden="true"><i></i><b>${abbr(b)}</b></span><b>${esc(b.title)}</b><small>${esc(b.levels.join(", "))}</small></a>`}).join("");
+const covers=()=>sortBy(cat.books).map((b,i)=>{const ps=partsOf(b.id);return `<a class="hbook u" style="--h:${b.hue};--i:${i}" href="${ps.length===1?"#qism-"+ps[0].id:"#kutubxona/"+b.id}"><span class="cover" aria-hidden="true"><b>${abbr(b)}</b></span><b>${esc(b.title)}</b><small>${esc(b.levels.join(", "))}</small></a>`}).join("");
 const flat=s=>s.toLowerCase().replace(/['`’‘ʻ]/g,"").replace(/\s+/g," ").trim();
 function shelf(){const el=$("shelf");if(!el)return;const q=flat(query);
   el.innerHTML=(q.length>1?found(q):"")||(q.length>1?`<p class="hint">Hech narsa topilmadi. Boshqacha yozib ko‘ring.</p>`:sortBy(cat.books).map(card).filter(Boolean).join("")||'<p class="hint">Bu darajada kitob yo‘q.</p>')}
@@ -72,7 +72,7 @@ const hits=l=>!level||l.includes(level);
 function card(b,i){
   const all=partsOf(b.id),ps=all.filter(p=>hits(p.levels.length?p.levels:b.levels));if(level&&!ps.length&&(all.length||!hits(b.levels)))return"";
   const gs=[...new Set(ps.map(p=>p.grp))],g=gs.includes(grp[b.id])?grp[b.id]:gs[0]||"",list=ps.filter(p=>p.grp===g),n=list.filter(ready).length;
-  return `<article class="book u" id="book-${b.id}" style="--h:${b.hue};--i:${i}"><div class="cover" aria-hidden="true"><i></i><b>${abbr(b)}</b></div>
+  return `<article class="book u" id="book-${b.id}" style="--h:${b.hue};--i:${i}"><div class="cover" aria-hidden="true"><b>${abbr(b)}</b></div>
     <div class="binfo"><h2>${esc(b.title)}</h2><p>${esc(b.about)}</p><div class="tags">${b.levels.map(l=>`<span>${esc(l)}</span>`).join("")}</div>
     ${gs.length>1?`<div class="seg two" role="group" aria-label="Turi">${gs.map(x=>`<button data-l="grp" data-b="${b.id}" data-v="${esc(x)}" aria-pressed="${x===g}">${esc(x||"Asosiy")}</button>`).join("")}</div>`:""}
     <div class="pchips">${list.map((p,k)=>{const one=p.title===b.title;return `<a href="#qism-${p.id}" class="${ready(p)?"on":""} ${one?"wide":""}" style="--k:${k}" aria-label="${esc(full(p))}${ready(p)?"":", tez orada"}">${one?"Ochish":esc(p.title)}</a>`}).join("")||soon}</div>
@@ -99,7 +99,7 @@ function partPage(){
     ${p.note?`<p class="card">${esc(p.note)}</p>`:""}
     ${first?`<a class="btn signal center" href="#dars-${first.id}">Boshlash: ${esc(first.title)}</a>`:""}
     ${tools(`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)}
-    ${us.length?`<div class="rows">${us.map((u,i)=>row(`#dars-${u.id}`,i+1,u.title,"",u.ready?"":soon,hueOf(p),i)).join("")}</div>`:box(`<span class="big">⏳</span><h2>Tez orada</h2><p>Bu qismning bo‘limlari hali kiritilmagan.</p>`)}
+    ${us.length?`<div class="rows">${us.map((u,i)=>row(`#dars-${u.id}`,i+1,u.title,"",u.ready?"":soon,hueOf(p),i)).join("")}</div>`:box(`<h2>Tez orada</h2><p>Bu qismning bo‘limlari hali kiritilmagan.</p>`)}
   </main>`;refresh(partPage)}
 
 /* ---------- dars ---------- */
@@ -113,7 +113,7 @@ async function lessonPage(){
   const p=part(u.part_id),hue=hueOf(p),us=unitsOf(p.id),i=us.indexOf(u),pr=us[i-1],nx=us[i+1];
   const shell=(tabs,body)=>{app.innerHTML=top(u.title,full(p),["#qism-"+p.id,"Bo‘limlar"],hue,(pr?`<a class="btn" href="#dars-${pr.id}" aria-label="Oldingi: ${esc(pr.title)}">‹</a>`:"")+(nx?`<a class="btn" href="#dars-${nx.id}" aria-label="Keyingi: ${esc(nx.title)}">›</a>`:""))+`<main class="in u lesson" style="--h:${hue}">${tabs}${tools(`<button class="btn" data-l="new" data-u="${u.id}">${svg("plus")}Dars qo‘shish</button><button class="btn" data-l="unit" data-id="${u.id}">${svg("pen")}Unit</button>`)}<section id="lview">${body}</section></main>`;const t=app.querySelector('.ltabs [aria-current]');if(t)t.parentNode.scrollLeft=t.offsetLeft-(t.parentNode.clientWidth-t.offsetWidth)/2};
   const ph=(p.sections||[]).length?tabsOf([],p.sections,"",u.id):"";
-  const none=box(`<span class="big">⏳</span><h2>Tez orada</h2><p>Bu bo‘lim darslari tayyorlanmoqda.</p><a class="btn signal" href="#qism-${B1}">Hozircha Destination B1 ni o‘qish</a>`);
+  const none=box(`<h2>Tez orada</h2><p>Bu bo‘lim darslari tayyorlanmoqda.</p><a class="btn signal" href="#qism-${B1}">Hozircha Destination B1 ni o‘qish</a>`);
   if(!u.ready&&!isAdmin()){shell(ph,none);load(true).then(()=>{const v=unitOf(uid);if(v&&v.ready&&location.hash===hash)lessonPage()});return}
   if(!ACC.me()){shell("",box(`<span class="big">${svg("lock")}</span><h2>Avval kiring</h2><p>Bu darsni ochish uchun hisobingizga kiring.</p><a class="btn signal" href="#kirish">Kirish</a>`));return}
   if(!L||L.unit!==uid||L.stale){shell(ph,'<div class="skel" aria-label="Yuklanmoqda"><i></i><i></i><i></i></div>')}
@@ -133,7 +133,7 @@ async function lessonPage(){
   }catch(e){if(location.hash===hash)shell(ph,box(`<h2>Ochilmadi</h2><p>${say(e)}</p><button class="btn signal" data-l="again">Qayta urinish</button>`))}}
 function tabsOf(list,sections,at,uid){
   const items=list.map(l=>({href:l.id,n:l.title,k:l.kind,off:!l.published,shut:l.open===false,win:results[l.id]&&results[l.id].best===results[l.id].total})).concat(sections.filter(k=>!list.some(l=>l.kind===k)).map(k=>({href:k,n:KIND[k],k,soon:1})));
-  return items.length<2?"":`<nav class="ltabs" aria-label="Darslar">${items.map(t=>`<a href="#dars-${uid}/${t.href}" ${t.href===at?'aria-current="page"':""} class="${t.soon?"dim":""}"><span>${t.shut?'<i aria-label="Premium">⭐</i> ':t.win?'<i aria-label="Bajarilgan">✓</i> ':""}${esc(t.n)}</span>${t.soon?"<small>Tez orada</small>":t.off?"<small>Qoralama</small>":""}</a>`).join("")}</nav>`}
+  return items.length<2?"":`<nav class="ltabs" aria-label="Darslar">${items.map(t=>`<a href="#dars-${uid}/${t.href}" ${t.href===at?'aria-current="page"':""} class="${t.soon?"dim":""}"><span>${t.shut?`<i role="img" aria-label="Premium">${svg("lock")}</i>`:t.win?'<i aria-label="Bajarilgan">✓</i> ':""}${esc(t.n)}</span>${t.soon?"<small>Tez orada</small>":t.off?"<small>Qoralama</small>":""}</a>`).join("")}</nav>`}
 /* oddiy matn: # sarlavha, - ro‘yxat, **qalin** */
 function fmt(t){const line=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   return t.replace(/\r/g,"").split(/\n{2,}/).filter(x=>x.trim()).map(b=>{const ls=b.split("\n").filter(x=>x.trim());
@@ -188,7 +188,7 @@ async function check(b){
   b.disabled=true;b.textContent="Tekshirilmoqda…";const id=L.les.id;
   try{const sb=await ACC.lib(),r=need(await sb.rpc("check_lesson",{target:id,given:L.val}));if(!L||L.les.id!==id||!$("lbar"))return;
     const more=Math.max(0,r.best-(results[id]?results[id].best:0));L.res=r;results[id]={best:r.best,total:r.total};const d=read(DRAFT)||{};delete d[id];write(DRAFT,d);if(more){const d0=day();S.days[d0]=(S.days[d0]||0)+more;save()}
-    paint(true);if(r.right===r.total){FX.confetti();FX.sfx.win()}else r.right/r.total>=.5?FX.sfx.right():FX.sfx.wrong()}
+    paint(true);if(r.right===r.total){FX.sfx.win()}else r.right/r.total>=.5?FX.sfx.right():FX.sfx.wrong()}
   catch(e){toast(say(e));b.disabled=false;b.textContent="Tekshirish"}}
 
 /* ---------- audio pleyer ---------- */

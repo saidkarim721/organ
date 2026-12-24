@@ -99,7 +99,7 @@ function signup(){
     if(!/^[a-z][a-z0-9_]{2,19}$/.test(n))return fail("Login 3–20 ta belgi bo‘lsin: lotin harfi, raqam yoki _. Harfdan boshlansin.",$("nick"));
     const w=weak(p,n);if(w)return fail(w,$("pw"));
     await lib();const d=need(await sb.auth.signUp({email:n+MAIL,password:p}));if(!d.session)throw{code:"over_email_send_rate_limit"};
-    await enter(d.user.id);FX.confetti();toast("Hisob ochildi");go(CLS.next())})}
+    await enter(d.user.id);toast("Hisob ochildi");go(CLS.next())})}
 
 function profile(){
   if(!me){history.replaceState(null,"","#kirish");return login()}
@@ -107,7 +107,7 @@ function profile(){
   app.innerHTML=sub(esc(me.name),`@${esc(me.nick)} · ${ROLE[me.role]}`)+`<main class="in">
     <div id="lvl"></div>
     <section class="stats four"><div class="stat"><div><b>${streak()}</b><small>kunlik seriya</small></div></div><div class="stat"><div><b id="pun">${done}</b><small>tugatilgan unit</small></div></div><div class="stat"><div><b id="pavg">–</b><small>o‘rtacha baho</small></div></div><div class="stat"><div><b>${words}</b><small>yodlangan so‘z</small></div></div></section>
-    <a class="btn center" href="#reyting">🏆 Guruh reytingi</a>
+    <a class="btn center" href="#reyting">Guruh reytingi</a>
     ${me.role==="admin"?`<div class="row-btns"><a class="btn signal" href="#admin">Admin panel</a><a class="btn" href="#kutubxona">Kutubxonani boshqarish</a></div>`:""}
     <div id="hprem"></div><div id="treq"></div>
     <details class="xfold"><summary>Ismni o‘zgartirish</summary>${form("fn",field("name","Ism yoki taxallus",`type="text" maxlength="30" required value="${esc(me.name)}"`,"Guruh reytingida shu ko‘rinadi. Familiya yozish shart emas."),"Saqlash")}</details>
@@ -128,12 +128,12 @@ async function mfaBox(){
   try{await lib();const fs=need(await sb.auth.mfa.listFactors()),ok=fs.totp[0],el=$("mfa");if(!el||!ok&&me.role==="student")return;
     if(ok){el.innerHTML='<details class="xfold"><summary>✓ Ikki bosqichli himoya yoqilgan</summary><div class="xin"><p>Kirishda paroldan keyin telefoningizdagi ilova kodi so‘raladi.</p><button class="btn danger" id="moff">O‘chirish</button></div></details>';
       $("moff").onclick=async e=>{const b=e.currentTarget;if(!twice(b,"Himoya o‘chirilsinmi?"))return;b.disabled=true;try{need(await sb.auth.mfa.unenroll({factorId:ok.id}));await sb.auth.refreshSession();toast("Himoya o‘chirildi");mfaBox()}catch(x){toast(say(x));b.disabled=false}};return}
-    el.innerHTML='<details class="xfold" id="mbox"><summary>🛡 Ikki bosqichli himoyani yoqish</summary><div class="xin"><p>Parolingizni kimdir bilib qolsa ham, telefoningizsiz kira olmaydi. Avval telefonga <b>Google Authenticator</b> ilovasini o‘rnating.</p><button class="btn" id="mon">Ilova tayyor, boshlash</button></div></details>';
+    el.innerHTML='<details class="xfold" id="mbox"><summary>Ikki bosqichli himoyani yoqish</summary><div class="xin"><p>Parolingizni kimdir bilib qolsa ham, telefoningizsiz kira olmaydi. Avval telefonga <b>Google Authenticator</b> ilovasini o‘rnating.</p><button class="btn" id="mon">Ilova tayyor, boshlash</button></div></details>';
     $("mon").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{for(const f of fs.all.filter(f=>f.status!=="verified"))await sb.auth.mfa.unenroll({factorId:f.id});
       const d=need(await sb.auth.mfa.enroll({factorType:"totp",issuer:"Organ",friendlyName:"Telefon "+Date.now().toString(36)})),box=$("mbox");if(!box)return;
       box.querySelector(".xin").innerHTML=`<p><b>1.</b> Ilovada <b>+</b> ni bosib, shu rasmni skanerlang.</p><img class="qr" id="qr" alt="QR kod" width="200" height="200"><p>Sayt shu telefonda ochiqmi? <a class="btn small" id="otp">Ilovada ochish</a></p><p class="hint">Bo‘lmasa, kalitni qo‘lda yozing: <b class="code">${esc(d.totp.secret)}</b></p>`+form("fm",field("code","<b>2.</b> Ilovada chiqqan 6 xonali kod",CODE),"Himoyani yoqish");
       const ap=app.querySelector('main a.signal');if(ap)ap.classList.remove("signal");$("qr").src=d.totp.qr_code;$("otp").href=d.totp.uri;
-      bind("fm",async fail=>{const c=codeOf();if(c.length!==6)return fail("6 ta raqam yozing.",$("code"));need(await sb.auth.mfa.challengeAndVerify({factorId:d.id,code:c}));FX.confetti();toast("Himoya yoqildi");mfaBox()})}catch(x){toast(say(x));b.disabled=false}}}catch(e){}}
+      bind("fm",async fail=>{const c=codeOf();if(c.length!==6)return fail("6 ta raqam yozing.",$("code"));need(await sb.auth.mfa.challengeAndVerify({factorId:d.id,code:c}));toast("Himoya yoqildi");mfaBox()})}catch(x){toast(say(x));b.disabled=false}}}catch(e){}}
 async function teacherBox(){
   const ask=(t="")=>{const el=$("treq");if(!el)return;el.innerHTML=`<details class="xfold"><summary>Men ustozman</summary>${form("ft",t+field("note","Ismingiz va qayerda dars berasiz",'type="text" maxlength="200" required',"Buni faqat admin ko‘radi."),"So‘rov yuborish")}</details>`;
     bind("ft",async fail=>{const v=$("note").value.trim();if(v.length<3)return fail("Bir-ikki so‘z yozing.",$("note"));await lib();need(await sb.rpc("request_teacher",{note:v}));toast("So‘rov yuborildi");teacherBox()})};
@@ -163,7 +163,7 @@ function admin(){
   $("users").onchange=async e=>{const s=e.target.closest("select");if(!s)return;s.disabled=true;
     try{need(await sb.rpc("admin_set_role",{target:s.closest("[data-id]").dataset.id,new_role:s.value}));s.dataset.was=s.value;toast("Rol o‘zgardi: "+ROLE[s.value])}catch(x){s.value=s.dataset.was;toast(say(x))}s.disabled=false};
   requests();users();PLAY.adminBox();
-  lib().then(()=>sb.auth.mfa.listFactors()).then(r=>{const el=$("mfaw");if(el&&r.data&&!r.data.totp.length)el.innerHTML='<a class="card warnbox" href="#profil"><b>🛡 Admin hisobini himoyalang</b><span>Profilda “Ikki bosqichli himoya”ni yoqing. Shunda parolni bilgan odam ham kira olmaydi.</span></a>'}).catch(()=>{})}
+  lib().then(()=>sb.auth.mfa.listFactors()).then(r=>{const el=$("mfaw");if(el&&r.data&&!r.data.totp.length)el.innerHTML='<a class="card warnbox" href="#profil"><b>Admin hisobini himoyalang</b><span>Profilda “Ikki bosqichli himoya”ni yoqing. Shunda parolni bilgan odam ham kira olmaydi.</span></a>'}).catch(()=>{})}
 /* ---------- admin: xabarlar, jurnal, bitta foydalanuvchi ---------- */
 let mlast=null,mturn=0;
 const msgRow=(m,who)=>`<div class="card msgrow" data-id="${m.id}"><small>${who?`<a href="#user-${m.author}"><b>${esc(m.name||"O‘chirilgan hisob")}</b>${m.nick?" @"+esc(m.nick):""}</a> · `:""}${esc(m.title)}${m.group?" · "+esc(m.group):""} · ${CLS.when(m.at)}</small><p>${esc(m.body)}</p><button class="btn small danger" data-x="del" data-ask="O‘chirilsinmi?">O‘chirish</button></div>`;

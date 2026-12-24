@@ -63,15 +63,15 @@ function tasks(quiet){return view("Vazifalar",staff()?"Guruhlar va topshirilgan 
   const info=await many("assignments","id,title,group_id","id",[...d.wait.map(w=>w.assignment_id),...other.map(o=>o.assignment_id)]);
   await names([...d.joined.map(g=>g.teacher_id),...d.wait.map(w=>w.user_id),...d.news.map(n=>n.author_id)]);
   const A=Object.fromEntries([...d.asg,...info].map(a=>[a.id,a])),G=Object.fromEntries([...d.own,...d.joined].map(g=>[g.id,g])),gname=a=>a&&G[a.group_id]?G[a.group_id].name:"";
-  const news=d.news.map(n=>{const s=mineSub[n.submission_id]||other.find(o=>o.id===n.submission_id),a=s&&A[s.assignment_id];return a?row(mineSub[n.submission_id]?"#vazifa-"+a.id:"#ish-"+s.id,"💬",a.title,`${nm(n.author_id)} · ${when(n.created_at)}`,chip("Yangi","new"),44,0):""}).filter(Boolean);
+  const news=d.news.map(n=>{const s=mineSub[n.submission_id]||other.find(o=>o.id===n.submission_id),a=s&&A[s.assignment_id];return a?row(mineSub[n.submission_id]?"#vazifa-"+a.id:"#ish-"+s.id,nm(n.author_id)[0].toUpperCase(),a.title,`${nm(n.author_id)} · ${when(n.created_at)}`,chip("Yangi","new"),44,0):""}).filter(Boolean);
   let html="",main=false;
   const S2=[];
   if(staff()){
     if(d.wait.length){main=true;html+=`<a class="btn signal center" href="#ish-${d.wait[0].id}">Tekshirishni boshlash (${d.wait.length})</a>`}
-    if(!d.own.length){main=true;S2.push(`<div class="panel pop"><span class="big">👥</span><h2>Birinchi guruhingizni oching</h2><p>Guruh kodini o‘quvchilarga berasiz, ular o‘zi qo‘shiladi.</p>${form("fg",field("gn","Guruh nomi",'type="text" maxlength="60" required placeholder="Masalan: B1 kechki"'),"Guruh ochish")}</div>`)}
+    if(!d.own.length){main=true;S2.push(`<div class="panel pop"><h2>Birinchi guruhingizni oching</h2><p>Guruh kodini o‘quvchilarga berasiz, ular o‘zi qo‘shiladi.</p>${form("fg",field("gn","Guruh nomi",'type="text" maxlength="60" required placeholder="Masalan: B1 kechki"'),"Guruh ochish")}</div>`)}
     if(news.length)S2.push(sec("Yangi izohlar",rows(news)));
     if(d.wait.length)S2.push(sec("Tekshirish kerak",rows(d.wait.slice(0,20).map((w,i)=>row("#ish-"+w.id,nm(w.user_id)[0].toUpperCase(),nm(w.user_id),`${A[w.assignment_id]?A[w.assignment_id].title:""} · ${when(w.sent_at)}`,w.late?chip("Kechikkan","bad"):"",HUE,i))),d.wait.length));
-    const act=d.own.filter(g=>!g.archived),old=d.own.filter(g=>g.archived),gr=(g,i)=>{const n=d.crowd.filter(c=>c.group_id===g.id).length,w=d.wait.filter(x=>A[x.assignment_id]&&A[x.assignment_id].group_id===g.id).length;return row("#guruh-"+g.id,"👥",g.name,n?`${n} ta o‘quvchi`:"Hali o‘quvchi yo‘q",w?chip(`${w} ta ish`,"new"):"",262,i)};
+    const act=d.own.filter(g=>!g.archived),old=d.own.filter(g=>g.archived),gr=(g,i)=>{const n=d.crowd.filter(c=>c.group_id===g.id).length,w=d.wait.filter(x=>A[x.assignment_id]&&A[x.assignment_id].group_id===g.id).length;return row("#guruh-"+g.id,[...g.name][0].toUpperCase(),g.name,n?`${n} ta o‘quvchi`:"Hali o‘quvchi yo‘q",w?chip(`${w} ta ish`,"new"):"",262,i)};
     if(act.length)S2.push(sec("Guruhlarim",rows(act.map(gr))));
     if(d.own.length)S2.push(`<details class="xfold"><summary>Yangi guruh ochish</summary>${form("fg",field("gn","Guruh nomi",'type="text" maxlength="60" required'),"Guruh ochish")}</details>`);
     if(old.length)S2.push(`<details class="xfold"><summary>Arxivdagi guruhlar (${old.length})</summary><div class="xin">${rows(old.map(gr))}</div></details>`)}
@@ -81,27 +81,27 @@ function tasks(quiet){return view("Vazifalar",staff()?"Guruhlar va topshirilgan 
     if(next&&!main){main=true;html+=`<a class="btn signal center" href="#vazifa-${next.id}">Bajarish: ${esc(next.title)}</a>`}
     if(d.open.length)S2.push(sec("Bajarish kerak",rows(d.open.map((a,i)=>{const back=d.subOf[a.id],late=new Date(a.due_at)<Date.now();return row("#vazifa-"+a.id,back?"↩":"✎",a.title,`${gname(a)} · ${when(a.due_at)}`,back?chip("Qayta ishlash","warn"):chip(left(a.due_at),late?"bad":(new Date(a.due_at)-Date.now()<864e5?"warn":"")),late?12:HUE,i)})),d.open.length));
     const sent=d.asg.filter(a=>d.subOf[a.id]&&d.subOf[a.id].status==="sent"),done=d.asg.filter(a=>d.subOf[a.id]&&d.subOf[a.id].status==="graded");
-    if(sent.length)S2.push(sec("Ustoz tekshiryapti",rows(sent.map((a,i)=>row("#vazifa-"+a.id,"⏳",a.title,`${gname(a)} · ${when(d.subOf[a.id].sent_at)} yuborilgan`,"",44,i)))));
+    if(sent.length)S2.push(sec("Ustoz tekshiryapti",rows(sent.map((a,i)=>row("#vazifa-"+a.id,"…",a.title,`${gname(a)} · ${when(d.subOf[a.id].sent_at)} yuborilgan`,"",44,i)))));
     if(done.length)S2.push(sec("Baholangan",rows(done.slice(0,40).map((a,i)=>row("#vazifa-"+a.id,"✓",a.title,gname(a),`<b class="mscore">${d.score[d.subOf[a.id].id]??""}</b>`,150,i)))));
-    if(d.joined.length&&!d.open.length&&!staff())S2.unshift(box(`<span class="big">🎉</span><h2>Hammasi topshirilgan</h2><p>Yangi vazifa berilsa, shu yerda chiqadi.</p>`));
-    if(d.joined.length)S2.push(sec("Qo‘shilgan guruhlarim",rows(d.joined.map((g,i)=>row("#guruh-"+g.id,"👥",g.name,`Ustoz: ${NM[g.teacher_id]?nm(g.teacher_id):""}`,g.archived?chip("Yopilgan"):"",262,i)))))}
+    if(d.joined.length&&!d.open.length&&!staff())S2.unshift(box(`<h2>Hammasi topshirilgan</h2><p>Yangi vazifa berilsa, shu yerda chiqadi.</p>`));
+    if(d.joined.length)S2.push(sec("Qo‘shilgan guruhlarim",rows(d.joined.map((g,i)=>row("#guruh-"+g.id,[...g.name][0].toUpperCase(),g.name,`Ustoz: ${NM[g.teacher_id]?nm(g.teacher_id):""}`,g.archived?chip("Yopilgan"):"",262,i)))))}
   const jf=form("fj",field("jc","Guruh kodi",'type="text" class="codein" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required placeholder="ABCD-EFGH"',"8 ta belgi. Kodni ustozingiz beradi."),"Qo‘shilish");
-  S2.push(!staff()&&!d.joined.length?`<div class="panel pop"><span class="big">🔑</span><h2>Guruhga qo‘shiling</h2><p>Ustozingiz bergan kodni yozing. Vazifalar va darslar shundan keyin ochiladi.</p>${jf}</div>`:`<details class="xfold"><summary>${staff()?"Boshqa ustoz guruhiga qo‘shilish":"Yana guruhga qo‘shilish"}</summary>${jf}</details>`);
+  S2.push(!staff()&&!d.joined.length?`<div class="panel pop"><h2>Guruhga qo‘shiling</h2><p>Ustozingiz bergan kodni yozing. Vazifalar va darslar shundan keyin ochiladi.</p>${jf}</div>`:`<details class="xfold"><summary>${staff()?"Boshqa ustoz guruhiga qo‘shilish":"Yana guruhga qo‘shilish"}</summary>${jf}</details>`);
   return{html:html+S2.join(""),bind(){
-    bind("fg",async fail=>{const v=$("gn").value.trim();if(v.length<2)return fail("Guruh nomini yozing.",$("gn"));const id=await call("create_group",{title:v});FX.confetti();toast("Guruh ochildi");go("#guruh-"+id)});
+    bind("fg",async fail=>{const v=$("gn").value.trim();if(v.length<2)return fail("Guruh nomini yozing.",$("gn"));const id=await call("create_group",{title:v});toast("Guruh ochildi");go("#guruh-"+id)});
     bind("fj",async fail=>join($("jc").value,fail,$("jc")))}}},quiet)}
 async function join(code,fail,el){
   if(code.replace(/[^a-z0-9]/gi,"").length!==8)return fail("Kod 8 ta belgidan iborat.",el);
   const id=await call("join_group",{given:code});if(!id)return fail("Bunday kod topilmadi. Ustozingizdan qayta so‘rang.",el);
-  LIB.forget();FX.confetti();FX.sfx.win();toast("Guruhga qo‘shildingiz");go("#guruh-"+id)}
+  LIB.forget();FX.sfx.win();toast("Guruhga qo‘shildingiz");go("#guruh-"+id)}
 
 /* ---------- taklif havolasi ---------- */
 const store=(v)=>{try{v?sessionStorage.setItem(INVITE,v):sessionStorage.removeItem(INVITE)}catch(e){}};
 const next=()=>{try{const c=sessionStorage.getItem(INVITE);return c?"#taklif-"+c:"#home"}catch(e){return"#home"}};
 function invite(){
   const code=location.hash.slice(8).toUpperCase(),head=top("Guruhga taklif","Ustozingiz sizni guruhga chaqirdi",["#home","Bosh sahifa"],HUE);
-  if(!me()){store(code);app.innerHTML=head+`<main class="in u cls" style="--h:${HUE}">${box(`<span class="big">👋</span><h2>Avval hisob oching</h2><p>Login va parol yetadi. Keyin shu guruhga qo‘shilasiz.</p><a class="btn signal" href="#royxat">Ro‘yxatdan o‘tish</a><a class="btn" href="#kirish">Hisobim bor</a>`)}</main>`;return}
-  store(null);app.innerHTML=head+`<main class="in u cls" style="--h:${HUE}"><div class="panel pop"><span class="big">🔑</span><b class="gcode">${code.slice(0,4)}-${code.slice(4)}</b>${form("fj",'<p class="hint">Qo‘shilsangiz, ustoz ismingiz va topshirgan ishlaringizni ko‘radi.</p>',"Guruhga qo‘shilish")}</div></main>`;
+  if(!me()){store(code);app.innerHTML=head+`<main class="in u cls" style="--h:${HUE}">${box(`<h2>Avval hisob oching</h2><p>Login va parol yetadi. Keyin shu guruhga qo‘shilasiz.</p><a class="btn signal" href="#royxat">Ro‘yxatdan o‘tish</a><a class="btn" href="#kirish">Hisobim bor</a>`)}</main>`;return}
+  store(null);app.innerHTML=head+`<main class="in u cls" style="--h:${HUE}"><div class="panel pop"><b class="gcode">${code.slice(0,4)}-${code.slice(4)}</b>${form("fj",'<p class="hint">Qo‘shilsangiz, ustoz ismingiz va topshirgan ishlaringizni ko‘radi.</p>',"Guruhga qo‘shilish")}</div></main>`;
   bind("fj",async fail=>join(code,fail))}
 
 /* ---------- guruh ---------- */
@@ -113,8 +113,8 @@ function group(quiet){return view("Guruh","",HOME,async()=>{
     const [mem,subs]=await Promise.all([q("group_members","user_id",x=>x.eq("group_id",id).eq("user_id",my)),q("submissions","id,assignment_id,status",x=>x.eq("user_id",my)),names([g.teacher_id])]),by=Object.fromEntries(subs.map(s=>[s.assignment_id,s.status]));
     if(!mem.length)return lost(HOME);
     return{title:g.name,desc:NM[g.teacher_id]?"Ustoz: "+nm(g.teacher_id):"",html:(g.archived?'<p class="card">Bu guruh yopilgan.</p>':"")+
-      (asg.length?sec("Vazifalar",rows(asg.map((a,i)=>row("#vazifa-"+a.id,{sent:"⏳",graded:"✓",returned:"↩"}[by[a.id]]||"✎",a.title,when(a.due_at),by[a.id]==="graded"?chip("Baholangan","good"):by[a.id]==="sent"?chip("Topshirilgan"):by[a.id]?chip("Qayta ishlash","warn"):chip(left(a.due_at)),HUE,i)))):box(`<span class="big">🌱</span><h2>Hali vazifa yo‘q</h2><p>Ustoz vazifa bersa, shu yerda chiqadi. Darslar esa kutubxonada ochiq.</p><a class="btn signal" href="#kutubxona">Kutubxona</a>`))+
-      (g.archived?"":`<a class="btn center" href="#reyting-${id}">🏆 Guruh reytingi</a>`)+`<button class="btn danger center" data-c="leave" data-id="${id}" data-ask="Rostdan chiqasizmi?">Guruhdan chiqish</button>`}}
+      (asg.length?sec("Vazifalar",rows(asg.map((a,i)=>row("#vazifa-"+a.id,{sent:"…",graded:"✓",returned:"↩"}[by[a.id]]||"✎",a.title,when(a.due_at),by[a.id]==="graded"?chip("Baholangan","good"):by[a.id]==="sent"?chip("Topshirilgan"):by[a.id]?chip("Qayta ishlash","warn"):chip(left(a.due_at)),HUE,i)))):box(`<h2>Hali vazifa yo‘q</h2><p>Ustoz vazifa bersa, shu yerda chiqadi. Darslar esa kutubxonada ochiq.</p><a class="btn signal" href="#kutubxona">Kutubxona</a>`))+
+      (g.archived?"":`<a class="btn center" href="#reyting-${id}">Guruh reytingi</a>`)+`<button class="btn danger center" data-c="leave" data-id="${id}" data-ask="Rostdan chiqasizmi?">Guruhdan chiqish</button>`}}
   const [code,mem]=await Promise.all([q("group_codes","code",x=>x.eq("group_id",id)),q("group_members","user_id,joined_at",x=>x.eq("group_id",id).order("joined_at"))]);
   const [subs]=await Promise.all([many("submissions","id,assignment_id,status","assignment_id",asg.map(a=>a.id)),names(mem.map(m=>m.user_id))]),c=code[0]?code[0].code:"";
   return{title:g.name,desc:`${mem.length} ta o‘quvchi`+(g.archived?" · arxivda":""),html:
@@ -122,7 +122,7 @@ function group(quiet){return view("Guruh","",HOME,async()=>{
     <a class="btn signal center" href="#yangi-vazifa-${id}">Vazifa berish</a>`)+
     sec("Vazifalar",asg.length?rows(asg.map((a,i)=>{const s=subs.filter(x=>x.assignment_id===a.id),w=s.filter(x=>x.status==="sent").length;return row("#vazifa-"+a.id,"✎",a.title,`${when(a.due_at)} gacha · ${s.length} / ${Math.max(mem.length,s.length)} topshirdi`,w?chip(`${w} ta yangi`,"new"):"",HUE,i)})):'<p class="hint">Hali vazifa bermagansiz.</p>',asg.length)+
     sec("O‘quvchilar",mem.length?`<div class="card people">${mem.map(m=>`<div class="arow2"><span><b>${esc(nm(m.user_id))}</b>${NM[m.user_id]?` <small>@${esc(NM[m.user_id].nick)}</small>`:""}</span><button class="btn small" data-c="kick" data-id="${id}" data-u="${m.user_id}" data-ask="Chiqarilsinmi?">Chiqarish</button></div>`).join("")}</div>`:'<p class="hint">Kodni yuboring: o‘quvchilar qo‘shilgach, shu yerda ko‘rinadi.</p>',mem.length)+
-    `<a class="btn center" href="#reyting-${id}">🏆 Guruh reytingi</a><details class="xfold"><summary>Guruh sozlamalari</summary>${form("fe",field("gn","Guruh nomi",`type="text" maxlength="60" required value="${esc(g.name)}"`)+`<label class="sw"><input type="checkbox" id="ga" ${g.archived?"checked":""}><span>Arxivga olish<small>Kurs tugaganda. Ishlar va baholar saqlanib qoladi.</small></span></label>`,"Saqlash")}</details>`,
+    `<a class="btn center" href="#reyting-${id}">Guruh reytingi</a><details class="xfold"><summary>Guruh sozlamalari</summary>${form("fe",field("gn","Guruh nomi",`type="text" maxlength="60" required value="${esc(g.name)}"`)+`<label class="sw"><input type="checkbox" id="ga" ${g.archived?"checked":""}><span>Arxivga olish<small>Kurs tugaganda. Ishlar va baholar saqlanib qoladi.</small></span></label>`,"Saqlash")}</details>`,
     bind(){bind("fe",async fail=>{const v=$("gn").value.trim();if(v.length<2)return fail("Guruh nomini yozing.",$("gn"));await call("edit_group",{gid:id,title:v,archive:$("ga").checked});toast("Saqlandi");group(true)})}}},quiet)}
 
 /* ---------- vazifa berish ---------- */
@@ -145,7 +145,7 @@ function editTask(){const m=location.hash.match(/^#yangi-vazifa-([0-9a-f-]{36})(
 
 /* ---------- topshirilgan ish: matn, fayllar, izohlar ---------- */
 const kindOf=m=>m.startsWith("image/")&&!/hei[cf]/.test(m)?"img":m.startsWith("audio/")?"audio":"doc";
-const fileHtml=f=>{const k=kindOf(f.mime),p=esc(f.path),n=esc(f.name);return k==="img"?`<a class="wimg" data-path="${p}" target="_blank" rel="noopener"><img alt="${n}"></a>`:k==="audio"?`<div class="waud"><small>🎙 ${n}</small><audio controls preload="none" data-path="${p}"></audio></div>`:`<a class="wdoc" data-path="${p}" target="_blank" rel="noopener">📄 ${n}</a>`};
+const fileHtml=f=>{const k=kindOf(f.mime),p=esc(f.path),n=esc(f.name);return k==="img"?`<a class="wimg" data-path="${p}" target="_blank" rel="noopener"><img alt="${n}"></a>`:k==="audio"?`<div class="waud"><small>${n}</small><audio controls preload="none" data-path="${p}"></audio></div>`:`<a class="wdoc" data-path="${p}" target="_blank" rel="noopener">${n}</a>`};
 const filesHtml=l=>l.length?`<div class="wfiles">${l.map(fileHtml).join("")}</div>`:"";
 /* fayllar yopiq: 1 soatlik havola bilan ochiladi */
 async function hydrate(root=app){const els=[...root.querySelectorAll("[data-path]")].filter(e=>!e.dataset.on);if(!els.length)return;
@@ -166,7 +166,7 @@ const keepW=w=>{const d=read(DRAFT);if(w.text.trim()||w.files.length)d[w.aid]={t
 function task(quiet){return view("Vazifa","",HOME,async()=>{
   const id=hid(),my=me().id,a=(await q("assignments","*",x=>x.eq("id",id)))[0];if(!a)return lost(HOME);
   const g=(await q("groups","id,name,teacher_id,archived",x=>x.eq("id",a.group_id)))[0],over=new Date(a.due_at)<Date.now();
-  const about=`<section class="card about"><div class="due ${over?"over":""}"><span>⏰</span><div><b>${when(a.due_at)} gacha</b><small>${left(a.due_at)}</small></div></div>${a.body.trim()?`<div class="wtext">${esc(a.body)}</div>`:""}${a.link?`<a class="btn" href="${esc(a.link)}">📖 ${esc(LIB.linkName(a.link))}</a>`:""}</section>`;
+  const about=`<section class="card about"><div class="due ${over?"over":""}"><div><b>${when(a.due_at)} gacha</b><small>${left(a.due_at)}</small></div></div>${a.body.trim()?`<div class="wtext">${esc(a.body)}</div>`:""}${a.link?`<a class="btn" href="${esc(a.link)}">${esc(LIB.linkName(a.link))}</a>`:""}</section>`;
   if(g.teacher_id===my)return teacherTask(a,g,about);
   const s=(await q("submissions","*",x=>x.eq("assignment_id",id).eq("user_id",my)))[0];let files=[],grade=null,talk=[];
   if(s){[files,[grade],talk]=await Promise.all([q("submission_files","path,name,mime,size",x=>x.eq("submission_id",s.id)),q("grades","score,note,graded_at",x=>x.eq("submission_id",s.id)),comments(s.id),names([g.teacher_id])]);markSeen(s.id,talk)}
@@ -174,7 +174,7 @@ function task(quiet){return view("Vazifa","",HOME,async()=>{
   if(canSend){const dr=read(DRAFT)[id];if(!W||W.aid!==id)W={aid:id,text:dr?dr.text:s?s.body:"",files:dr?dr.files:files.slice(),up:0,had:files.map(f=>f.path)};W.was=s?s.status:""}
   const head=!s?"":s.status==="graded"&&grade?`<section class="panel pop gradebox"><div class="score">${ring(grade.score,grade.score,grade.score>=80?"great":"")}</div><h2>${grade.score>=90?"Ajoyib ish!":grade.score>=70?"Yaxshi ish!":"Ish baholandi"}</h2>${grade.note?`<div class="wtext">${esc(grade.note)}</div>`:""}</section>`
     :s.status==="returned"?'<section class="card fixc"><h2>↩ Ustoz qayta ishlashni so‘radi</h2><p>Pastdagi izohni o‘qing, ishingizni tuzatib, yana yuboring.</p></section>'
-    :`<section class="card waitc"><h2>⏳ Ustoz tekshiryapti</h2><p class="hint">Baholangach, natija shu yerda chiqadi.</p>${canSend||g.archived?"":'<button class="btn" data-c="edit">Ishni o‘zgartirish</button>'}</section>`;
+    :`<section class="card waitc"><h2>… Ustoz tekshiryapti</h2><p class="hint">Baholangach, natija shu yerda chiqadi.</p>${canSend||g.archived?"":'<button class="btn" data-c="edit">Ishni o‘zgartirish</button>'}</section>`;
   return{title:a.title,desc:g.name,html:head+(s&&s.status==="graded"?"":about)+(canSend?`<section class="card" id="wf"></section>`:g.archived&&!s?'<p class="card">Guruh yopilgan, ish qabul qilinmaydi.</p>':"")+(s&&!canSend?workHtml(s,files):"")+(s&&s.status==="graded"?`<details class="xfold"><summary>Vazifa sharti</summary><div class="xin">${about}</div></details>`:"")+(s?talkBox(talk):""),
     bind(){if(canSend)drawW();if(s)bindTalk(s.id);hydrate()}}},quiet)}
 async function teacherTask(a,g,about){
@@ -192,13 +192,13 @@ const MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"
 let R=null;/* ovoz yozish: {rec,stream,chunks,t0,tick,ok} */
 function drawW(){const el=$("wf"),w=W;if(!el||!w)return;const full=w.files.length+w.up>=MAX;
   el.innerHTML=`<h2>${w.was==="returned"?"Tuzatilgan ish":"Ishingiz"}</h2>${area("wt","Javob matni",w.text,6,"","Javobingizni shu yerga yozing…",20000)}
-    ${w.files.length||w.up?`<ul class="wlist">${w.files.map((f,i)=>`<li><span>${{img:"🖼",audio:"🎙",doc:"📄"}[kindOf(f.mime)]} ${esc(f.name)}</span><button class="btn icon" type="button" data-c="unfile" data-i="${i}" aria-label="Olib tashlash: ${esc(f.name)}">✕</button></li>`).join("")}${'<li class="load">Yuklanmoqda…</li>'.repeat(w.up)}</ul>`:""}
+    ${w.files.length||w.up?`<ul class="wlist">${w.files.map((f,i)=>`<li><span>${{img:"Rasm",audio:"Ovoz",doc:"Fayl"}[kindOf(f.mime)]}: ${esc(f.name)}</span><button class="btn icon" type="button" data-c="unfile" data-i="${i}" aria-label="Olib tashlash: ${esc(f.name)}">✕</button></li>`).join("")}${'<li class="load">Yuklanmoqda…</li>'.repeat(w.up)}</ul>`:""}
     <div id="rec">${recHtml(full)}</div><p class="hint">Rasm, audio, PDF, Word yoki TXT. ${MAX} tagacha, har biri 20 MB gacha.</p>
     <p class="ferr" id="we" role="alert" hidden></p><button class="btn signal wide" data-c="send" ${w.up||R?"disabled":""}>${w.up?"Fayl yuklanyapti…":w.was?"Qayta yuborish":"Topshirish"}</button>`;
   $("wt").oninput=e=>{w.text=e.target.value;keepW(w)};
   const inp=$("wfile");if(inp)inp.onchange=()=>{[...inp.files].slice(0,MAX).forEach(f=>add(f,w));inp.value=""}}
 const recHtml=full=>R?`<div class="recbar"><i></i><b id="rt">0:00</b><button class="btn" type="button" data-c="recstop">Tugatish</button><button class="btn" type="button" data-c="reccancel">Bekor</button></div>`
-  :`<div class="row-btns left"><label class="btn ${full?"off":""}">📎 Rasm yoki fayl<input type="file" id="wfile" multiple accept="image/*,audio/*,.pdf,.docx,.txt,.m4a,.mp3" hidden ${full?"disabled":""}></label>${window.MediaRecorder&&navigator.mediaDevices?`<button class="btn" type="button" data-c="rec" ${full?"disabled":""}>🎙 Ovoz yozish</button>`:""}</div>`;
+  :`<div class="row-btns left"><label class="btn ${full?"off":""}">Rasm yoki fayl<input type="file" id="wfile" multiple accept="image/*,audio/*,.pdf,.docx,.txt,.m4a,.mp3" hidden ${full?"disabled":""}></label>${window.MediaRecorder&&navigator.mediaDevices?`<button class="btn" type="button" data-c="rec" ${full?"disabled":""}>Ovoz yozish</button>`:""}</div>`;
 /* rasm 1600 px gacha kichrayadi; surat olingan joy (GPS) ma’lumoti ham o‘chadi */
 async function shrink(file){try{const b=await createImageBitmap(file,{imageOrientation:"from-image"}),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));
   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.82))}catch(e){return null}}
@@ -218,7 +218,7 @@ async function sweep(w){try{const sb=await ACC.lib(),s=sb.storage.from("homework
 async function send(b){const w=W,er=$("we");er.hidden=true;const fail=t=>{er.textContent=t;er.hidden=false;er.scrollIntoView({block:"center",behavior:FX.reduce?"auto":"smooth"})};
   if(!w.text.trim()&&!w.files.length)return fail("Ish bo‘sh. Matn yozing yoki fayl qo‘shing.");
   b.disabled=true;b.textContent="Yuborilmoqda…";
-  try{await call("submit_work",{target:w.aid,content:w.text.trim(),files:w.files.map(f=>({path:f.path,name:f.name}))});w.had=[];sweep(w);dropW(w.aid);W=null;editing="";counted=0;FX.confetti();FX.sfx.win();toast("Ishingiz ustozga yuborildi");await task(true);window.scrollTo({top:0,behavior:FX.reduce?"auto":"smooth"})}
+  try{await call("submit_work",{target:w.aid,content:w.text.trim(),files:w.files.map(f=>({path:f.path,name:f.name}))});w.had=[];sweep(w);dropW(w.aid);W=null;editing="";counted=0;FX.sfx.win();toast("Ishingiz ustozga yuborildi");await task(true);window.scrollTo({top:0,behavior:FX.reduce?"auto":"smooth"})}
   catch(e){if(e.message==="file_missing"){w.files=[];keepW(w);drawW();return toast("Fayllar topilmadi. Ularni qayta qo‘shing")}fail(say(e));b.disabled=false;b.textContent=w.was?"Qayta yuborish":"Topshirish"}}
 async function record(){const w=W;let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast(e.name==="NotFoundError"?"Mikrofon topilmadi":"Mikrofonga ruxsat berilmadi. Brauzer sozlamasidan yoqing")}
@@ -244,7 +244,7 @@ async function finish(b,back){const id=b.dataset.id,er=$("ge"),fail=(t,el)=>{er.
   const old=b.textContent;b.disabled=true;b.textContent="Saqlanmoqda…";
   try{await call(back?"return_work":"grade_work",back?{target:id,remark:note}:{target:id,points:n,remark:note});counted=0;
     const more=await q("submissions","id,assignment_id",x=>x.eq("status","sent").neq("user_id",me().id).order("sent_at").limit(200)),nx=more.find(x=>x.assignment_id===b.dataset.a)||more[0];
-    toast(back?"Ish qaytarildi":"Baho saqlandi");if(nx)go("#ish-"+nx.id);else{FX.confetti();FX.sfx.win();toast("Hamma ish tekshirildi");go("#vazifa-"+b.dataset.a)}}
+    toast(back?"Ish qaytarildi":"Baho saqlandi");if(nx)go("#ish-"+nx.id);else{FX.sfx.win();toast("Hamma ish tekshirildi");go("#vazifa-"+b.dataset.a)}}
   catch(e){fail(say(e));b.disabled=false;b.textContent=old}}
 
 /* ---------- bosishlar ---------- */
