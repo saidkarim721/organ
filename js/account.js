@@ -1,6 +1,6 @@
 /* Hisob: kirish, ro‘yxatdan o‘tish, profil, admin. Ruxsatlarni baza tekshiradi (supabase/1-login.sql), bu yerda faqat ko‘rinish.
    key ga faqat “publishable” (anon) kalit yoziladi. secret va service_role kalit bu yerga hech qachon yozilmaydi. */
-const CLOUD={url:"https://jxclnvvjmyuxvcwscvai.supabase.co",key:""};
+const CLOUD={url:"https://jxclnvvjmyuxvcwscvai.supabase.co",key:"sb_publishable_YMky2TGQFUqw7Aps6alplg_jZn_rzbD"};
 const ACC=(()=>{
 const MAIL="@organ.saidkarim721.github.io",OWNER="organ-owner",ME="organ-me",AUTH="organ-auth";
 const PAGES={"#kirish":"login","#royxat":"signup","#profil":"profile","#admin":"admin"};
