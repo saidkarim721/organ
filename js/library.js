@@ -96,7 +96,7 @@ const row=(href,n,title,sub,end,hue,i,off)=>`<a class="prow u ${end===soon?"dim"
 
 /* ---------- qism ---------- */
 /* mashqlar kimniki ekani ochiq aytiladi: kitobning o‘zi yuklanmaguncha ular O‘rganniki */
-const OWN={destination:"Unit nomlari kitobdagidek, mashqlarni O‘rgan tuzgan.",words4000:"So‘zlarni O‘rgan tanlagan, ular kitobdagi ro‘yxatdan farq qiladi.","reading-challenge":"Mavzular kitobdagidek, matn va savollarni O‘rgan yozgan.","listening-strategies":"Mashqlarni O‘rgan tuzgan, ular kitob matni emas.","cambridge-ielts":"IELTS uslubidagi qisqa mashqlar. Asl Cambridge testlari emas."};
+const OWN={destination:"Unit nomlari kitobdagidek, mashqlarni O‘rgan tuzgan.",words4000:"Unitlar kitob tartibida. Tarjima va mashqlarni O‘rgan tuzgan.","reading-challenge":"Mavzular kitobdagidek, matn va savollarni O‘rgan yozgan.","listening-strategies":"Mashqlarni O‘rgan tuzgan, ular kitob matni emas.","cambridge-ielts":"IELTS uslubidagi qisqa mashqlar. Asl Cambridge testlari emas."};
 const partId=()=>location.hash.slice(6);
 function partPage(){
   const p=part(partId());
