@@ -43,7 +43,7 @@ const store=uid=>{let ver=null;return{
   async save(data){
     if(ver===null){const r=await sb.from("progress").insert({user_id:uid,data}).select("ver").single();if(r.error&&r.error.code==="23505")return false;ver=need(r).ver;return true}
     const r=need(await sb.from("progress").update({data}).eq("user_id",uid).eq("ver",ver).select("ver"));if(!r.length)return false;ver=r[0].ver;return true}}};
-function wipe(){Object.assign(S,EMPTY());local();SEEN={};put(SKEY,null);put(DKEY,null)}
+function wipe(){Object.assign(S,EMPTY());local();SEEN={};put("organ-last-v1",null);RANK.forget();put(SKEY,null);put(DKEY,null)}
 /* qurilmadagi natija boshqa odamniki bo‘lsa, aralashmaydi; egasiz bo‘lsa, shu hisobga qo‘shiladi */
 async function enter(uid){
   const p=need(await sb.from("profiles").select("id,nick,name,role").eq("id",uid).single()),owner=get(OWNER);
@@ -59,7 +59,7 @@ async function start(){
   catch(e){sync.fail()}finally{starting=false}}
 /* aloqa qaytsa, hisobga qayta ulanadi */
 window.addEventListener("online",start);document.addEventListener("visibilitychange",()=>{if(!document.hidden)start()});
-const repaint=()=>{if(unit===null&&page==="home")renderHome(true);else if(pageOf(location.hash)||CLS.owns(page))navigate()};
+const repaint=()=>{if(!redraw()&&(pageOf(location.hash)||CLS.owns(page)||RANK.owns(page)))navigate()};
 
 /* ---------- ekranlar ---------- */
 const badge=()=>!on?"":me?`<a class="btn icon avatar" href="#profil" aria-label="Profil: ${esc(me.name)}">${esc(me.name[0].toUpperCase())}</a>`:`<a class="btn ghost small" href="#kirish">Kirish</a>`;
@@ -105,13 +105,15 @@ function profile(){
   if(!me){history.replaceState(null,"","#kirish");return login()}
   const done=ALL.filter(u=>prog(u)>=100).length,words=WORDS.filter(learned).length;
   app.innerHTML=sub(esc(me.name),`@${esc(me.nick)} · ${ROLE[me.role]}`)+`<main class="in">
-    <section class="stats"><div class="stat"><div><b>${streak()}</b><small>kunlik seriya</small></div></div><div class="stat"><div><b>${done}</b><small>tugatilgan unit</small></div></div><div class="stat"><div><b>${words}</b><small>yodlangan so‘z</small></div></div></section>
+    <div id="lvl"></div>
+    <section class="stats four"><div class="stat"><div><b>${streak()}</b><small>kunlik seriya</small></div></div><div class="stat"><div><b id="pun">${done}</b><small>tugatilgan unit</small></div></div><div class="stat"><div><b id="pavg">–</b><small>o‘rtacha baho</small></div></div><div class="stat"><div><b>${words}</b><small>yodlangan so‘z</small></div></div></section>
+    <a class="btn center" href="#reyting">🏆 Guruh reytingi</a>
     ${me.role==="admin"?`<div class="row-btns"><a class="btn signal" href="#admin">Admin panel</a><a class="btn" href="#kutubxona">Kutubxonani boshqarish</a></div>`:""}
     <div id="treq"></div>
-    <details class="xfold"><summary>Ismni o‘zgartirish</summary>${form("fn",field("name","Ism yoki taxallus",`type="text" maxlength="30" required value="${esc(me.name)}"`,"Reytingda shu ko‘rinadi. Familiya yozish shart emas."),"Saqlash")}</details>
+    <details class="xfold"><summary>Ismni o‘zgartirish</summary>${form("fn",field("name","Ism yoki taxallus",`type="text" maxlength="30" required value="${esc(me.name)}"`,"Guruh reytingida shu ko‘rinadi. Familiya yozish shart emas."),"Saqlash")}</details>
     <details class="xfold"><summary>Parolni o‘zgartirish</summary>${form("fp",field("pw","Yangi parol",PASS("new-password"),"Kamida 8 ta belgi. Boshqa qurilmalardagi hisobingiz yopiladi."),"Yangilash")}</details>
     <div id="mfa"></div>
-    <details class="xfold"><summary>Ma’lumotlarimni kim ko‘radi?</summary><div class="inner"><p>Ism va loginingizni guruhingiz ustozi ko‘radi. Topshirgan ish, baho va izohlarni siz va ustozingiz ko‘rasiz.</p><p>Tartib va xavfsizlik uchun admin hisobingiz, ishlaringiz va izohlaringizni tekshira oladi. Har bir tekshiruv jurnalga yoziladi. Parolingizni hech kim, admin ham ko‘ra olmaydi.</p></div></details>
+    <details class="xfold"><summary>Ma’lumotlarimni kim ko‘radi?</summary><div class="xin"><p>Ism va loginingizni guruhingiz ustozi ko‘radi. Topshirgan ish, baho va izohlarni siz va ustozingiz ko‘rasiz.</p><p>Guruhdoshlaringiz reytingda faqat ismingiz va ballingizni ko‘radi.</p><p>Tartib va xavfsizlik uchun admin hisobingiz, ishlaringiz va izohlaringizni tekshira oladi. Har bir tekshiruv jurnalga yoziladi. Parolingizni hech kim, admin ham ko‘ra olmaydi.</p></div></details>
     <div class="foot"><span id="sync">${sync.text()}</span><button class="btn" id="out">Hisobdan chiqish</button></div></main>`;
   bind("fn",async fail=>{const v=$("name").value.trim();if(v.length<2||/[<>]/.test(v))return fail("Ism 2–30 ta belgi bo‘lsin.",$("name"));
     await lib();need(await sb.from("profiles").update({name:v}).eq("id",me.id).select("id").single());remember({...me,name:v});toast("Saqlandi");profile()});
@@ -120,16 +122,16 @@ function profile(){
   $("out").onclick=async e=>{const b=e.currentTarget,force=b.dataset.force;b.disabled=true;
     if(!await sync.flush()&&!force){b.disabled=false;b.dataset.force=1;b.textContent="Baribir chiqish";toast("Oxirgi natija hisobga saqlanmadi. Chiqsangiz, u yo‘qoladi");return}
     busy=true;try{await lib();await sb.auth.signOut({scope:"local"})}catch(x){}put(AUTH,null);busy=false;sync.detach();remember(null);LIB.forget();CLS.forget();put(OWNER,null);wipe();go("#home")};
-  if(me.role==="student")teacherBox();mfaBox()}
+  if(me.role==="student")teacherBox();mfaBox();RANK.profile()}
 /* ikki bosqichli himoya: parolni bilgan odam ham telefonsiz kira olmaydi */
 async function mfaBox(){
   try{await lib();const fs=need(await sb.auth.mfa.listFactors()),ok=fs.totp[0],el=$("mfa");if(!el||!ok&&me.role==="student")return;
-    if(ok){el.innerHTML='<details class="xfold"><summary>✓ Ikki bosqichli himoya yoqilgan</summary><div class="inner"><p>Kirishda paroldan keyin telefoningizdagi ilova kodi so‘raladi.</p><button class="btn danger" id="moff">O‘chirish</button></div></details>';
+    if(ok){el.innerHTML='<details class="xfold"><summary>✓ Ikki bosqichli himoya yoqilgan</summary><div class="xin"><p>Kirishda paroldan keyin telefoningizdagi ilova kodi so‘raladi.</p><button class="btn danger" id="moff">O‘chirish</button></div></details>';
       $("moff").onclick=async e=>{const b=e.currentTarget;if(!twice(b,"Himoya o‘chirilsinmi?"))return;b.disabled=true;try{need(await sb.auth.mfa.unenroll({factorId:ok.id}));await sb.auth.refreshSession();toast("Himoya o‘chirildi");mfaBox()}catch(x){toast(say(x));b.disabled=false}};return}
-    el.innerHTML='<details class="xfold" id="mbox"><summary>🛡 Ikki bosqichli himoyani yoqish</summary><div class="inner"><p>Parolingizni kimdir bilib qolsa ham, telefoningizsiz kira olmaydi. Avval telefonga <b>Google Authenticator</b> ilovasini o‘rnating.</p><button class="btn" id="mon">Ilova tayyor, boshlash</button></div></details>';
+    el.innerHTML='<details class="xfold" id="mbox"><summary>🛡 Ikki bosqichli himoyani yoqish</summary><div class="xin"><p>Parolingizni kimdir bilib qolsa ham, telefoningizsiz kira olmaydi. Avval telefonga <b>Google Authenticator</b> ilovasini o‘rnating.</p><button class="btn" id="mon">Ilova tayyor, boshlash</button></div></details>';
     $("mon").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{for(const f of fs.all.filter(f=>f.status!=="verified"))await sb.auth.mfa.unenroll({factorId:f.id});
       const d=need(await sb.auth.mfa.enroll({factorType:"totp",issuer:"Organ",friendlyName:"Telefon "+Date.now().toString(36)})),box=$("mbox");if(!box)return;
-      box.querySelector(".inner").innerHTML=`<p><b>1.</b> Ilovada <b>+</b> ni bosib, shu rasmni skanerlang.</p><img class="qr" id="qr" alt="QR kod" width="200" height="200"><p>Sayt shu telefonda ochiqmi? <a class="btn small" id="otp">Ilovada ochish</a></p><p class="hint">Bo‘lmasa, kalitni qo‘lda yozing: <b class="code">${esc(d.totp.secret)}</b></p>`+form("fm",field("code","<b>2.</b> Ilovada chiqqan 6 xonali kod",CODE),"Himoyani yoqish");
+      box.querySelector(".xin").innerHTML=`<p><b>1.</b> Ilovada <b>+</b> ni bosib, shu rasmni skanerlang.</p><img class="qr" id="qr" alt="QR kod" width="200" height="200"><p>Sayt shu telefonda ochiqmi? <a class="btn small" id="otp">Ilovada ochish</a></p><p class="hint">Bo‘lmasa, kalitni qo‘lda yozing: <b class="code">${esc(d.totp.secret)}</b></p>`+form("fm",field("code","<b>2.</b> Ilovada chiqqan 6 xonali kod",CODE),"Himoyani yoqish");
       const ap=app.querySelector('main a.signal');if(ap)ap.classList.remove("signal");$("qr").src=d.totp.qr_code;$("otp").href=d.totp.uri;
       bind("fm",async fail=>{const c=codeOf();if(c.length!==6)return fail("6 ta raqam yozing.",$("code"));need(await sb.auth.mfa.challengeAndVerify({factorId:d.id,code:c}));FX.confetti();toast("Himoya yoqildi");mfaBox()})}catch(x){toast(say(x));b.disabled=false}}}catch(e){}}
 async function teacherBox(){
@@ -182,7 +184,7 @@ async function user(){
       <section class="stats"><div class="stat"><div><b>${sum(days.filter(([d])=>d>=week))}</b><small>7 kunda javob</small></div></div><div class="stat"><div><b>${days.length}</b><small>faol kun</small></div></div><div class="stat"><div><b>${u.works.length}</b><small>topshirgan ish</small></div></div></section>
       <section class="card"><h2>Hisob</h2><dl class="facts"><dt>Holati</dt><dd>${u.blocked?CLS.chip("Bloklangan","bad"):CLS.chip("Faol","good")}</dd><dt>Ochilgan</dt><dd>${w(u.created_at)}</dd><dt>Oxirgi kirish</dt><dd>${w(u.last_sign_in_at)}</dd><dt>Oxirgi natija</dt><dd>${w(u.synced_at)}</dd><dt>Kutubxona darslari</dt><dd>${u.lessons} ta</dd><dt>Ikki bosqichli himoya</dt><dd>${u.mfa?"yoqilgan":"yoqilmagan"}</dd>
         ${u.teaches.length?`<dt>Guruhlari</dt><dd>${u.teaches.map(g=>`${esc(g.name)} (${g.members} ta o‘quvchi${g.archived?", arxiv":""})`).join("<br>")}</dd>`:""}${u.member.length?`<dt>O‘qiydigan guruhi</dt><dd>${u.member.map(g=>`${esc(g.name)}, ustoz: ${esc(g.teacher)}`).join("<br>")}</dd>`:""}</dl></section>
-      <h2 class="h">Topshirgan ishlari <small>${u.works.length||""}</small></h2>${u.works.map(x=>`<details class="xfold"><summary>${esc(x.title)} <small>${ST[x.status]}${x.score==null?"":`: ${x.score}`}</small></summary><div class="inner"><p class="hint">${esc(x.group)} · ${w(x.sent_at)}${x.late?" · kechikkan":""}</p>${x.body.trim()?`<div class="wtext">${esc(x.body)}</div>`:""}${CLS.filesHtml(x.files)}${x.note?`<p><b>Ustoz izohi:</b> ${esc(x.note)}</p>`:""}</div></details>`).join("")||'<p class="hint">Hali ish topshirmagan.</p>'}
+      <h2 class="h">Topshirgan ishlari <small>${u.works.length||""}</small></h2>${u.works.map(x=>`<details class="xfold"><summary>${esc(x.title)} <small>${ST[x.status]}${x.score==null?"":`: ${x.score}`}</small></summary><div class="xin"><p class="hint">${esc(x.group)} · ${w(x.sent_at)}${x.late?" · kechikkan":""}</p>${x.body.trim()?`<div class="wtext">${esc(x.body)}</div>`:""}${CLS.filesHtml(x.files)}${x.note?`<p><b>Ustoz izohi:</b> ${esc(x.note)}</p>`:""}</div></details>`).join("")||'<p class="hint">Hali ish topshirmagan.</p>'}
       <h2 class="h">Xabarlari <small>${u.comments.length||""}</small></h2><div class="msgs" id="umsg">${u.comments.map(m=>msgRow(m)).join("")||'<p class="hint">Hali xabar yozmagan.</p>'}</div>
       <p class="hint">Bu sahifani ochganingiz jurnalga yozildi. Parolni hech kim ko‘ra olmaydi, faqat yangilash mumkin.</p></main>`;
     delMsg($("umsg"));app.querySelectorAll(".xfold").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)CLS.hydrate(d)}))}

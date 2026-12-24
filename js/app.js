@@ -223,7 +223,7 @@ const sync=(()=>{
     const mine=ref,remote=await mine.load();if(ref!==mine)return;
     if(fresh)S.resetAt=remote&&remote.resetAt||0;/* egasiz qurilmadagi “o‘chirish” hisobga tegmaydi */
     if(remote){const before=stable(pick());Object.assign(S,merge(pick(),remote));local();last=stable(remote);
-      if(stable(pick())!==before&&unit===null&&page==="home")renderHome(true)}
+      if(stable(pick())!==before&&true)redraw()}
     ready=true}
   /* true: hammasi saqlangan, false: saqlanmagan yoki hisobga ulanmagan */
   function push(){clearTimeout(timer);if(!ref)return Promise.resolve(false);return job=job.then(run,run)}
@@ -273,25 +273,54 @@ function drawPath(){
   el.innerHTML=ORDER.map((u3,i)=>{const n=i+1,us=ALL.filter(u=>stageOf(u)===n),p=us.reduce((s,u)=>s+prog(u),0)/us.length;
     return `<details class="stage u ${n===now?"now":""} ${p>=100?"full":""}" id="st${n}" style="--h:${hue(u3)};--i:${Math.min(i,10)}" ${n===now?"open":""}><summary><span class="node" style="--p:${p}"><b>${n}</b></span><span class="ut"><b>${UNITS[u3].name}</b><small>Unit ${us[0]}–${us[us.length-1]} · ${us.filter(isG).map(u=>GR[u].g).join(", ")} · ${Math.round(p)}%</small></span></summary><div class="srows">${us.map(unitRow).join("")}</div></details>`}).join("");
 }
+/* oxirgi ochilgan dars: bosh sahifadagi “Davom etish” */
+const LAST="organ-last-v1",visit=(h,t,s)=>{try{localStorage.setItem(LAST,JSON.stringify({h,t,s}))}catch(e){}};
+function resume(){let l=null;try{l=JSON.parse(localStorage.getItem(LAST))}catch(e){}
+  if(l&&!l.h.startsWith("#unit-"))return l;if(!l&&!totals().n&&!Object.keys(S.read).length&&!Object.keys(S.known).length)return null;
+  const n=nextUnit();return{h:"#unit-"+n+(n===S.last?"/"+(isG(n)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):""),t:`Unit ${n}: ${nameOf(n)}`,s:"Destination B1"}}
+/* ochiq turgan bosh sahifa yoki kitob sahifasini joyida yangilaydi */
+function redraw(){if(unit!==null)return false;if(page==="home")renderHome(true);else if(page==="part"&&location.hash===COURSE)renderCourse(true);else return false;return true}
 /* tartib bo‘yicha birinchi tugallanmagan unit, avval oxirgi ochilgani */
 function nextUnit(){if(prog(S.last)<100)return S.last;const i=ALL.indexOf(S.last);return ALL.slice(i+1).concat(ALL).find(u=>prog(u)<100)||1}
 function renderHome(quiet){
-  const total=WORDS.filter(learned).length,next=nextUnit(),nm=next===S.last?"/"+(isG(next)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):"";
-  const all=totals(),today=S.days[day()]||0,miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
+  const me=ACC.me(),staff=me&&me.role!=="student",go1=resume(),all=totals(),today=S.days[day()]||0,wait=me?CLS.tally():0;
   if(stopSky)stopSky();
+  const main=staff?["#vazifalar",wait?`Ishlarni tekshirish (${wait})`:"Guruhlarim"]:go1?[go1.h,"Davom etish"]:["#kutubxona","Kitob tanlash"];
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
-    <div class="brand"><span>O‘rgan</span><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
-    <h1><span style="--i:0">Ingliz tilini</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>
-    <p>Destination B1 tartibida ${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
-    <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal glow" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: Unit 1</button>'}<button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
-    <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
+    <div class="brand"><span>O‘rgan</span><div>${soundBtn()}${ACC.badge()}</div></div>
+    ${me?`<h1><span style="--i:0">Salom,</span> <em class="nm" style="--i:1">${esc(me.name)}!</em></h1>`:'<h1><span style="--i:0">Ingliz tilini</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>'}
+    <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`Oxirgi darsingiz: <b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Kitobni tanlang, qisqa darsni o‘qing va mashq bajaring. Javobingiz darhol tekshiriladi. Hammasi bepul."}</p>
+    <div class="cta"><a class="btn signal glow" href="${main[0]}">${main[1]}</a><button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
   </div></header>
   <main class="in">
-    <section class="stats" aria-label="Bugungi natija">
+    ${staff?"":go1||me?`<section class="stats" aria-label="Bugungi natija">
       <div class="stat"><div class="mini">${ring(100*today/GOAL,"")}</div><div><b data-n="${today}">${today}</b><small>bugun, maqsad ${GOAL}</small></div></div>
       <div class="stat"><div><b data-n="${streak()}">${streak()}</b><small>kunlik seriya</small></div></div>
-      <div class="stat"><div><b ${all.n?`data-n="${all.p}" data-s="%"`:""}>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
-    </section>
+      <div class="stat"><div id="hweek"><b>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
+    </section>`:`<ol class="steps3"><li style="--i:0"><span>📚</span><b>Kitob tanlang</b><small>O‘z darajangizga mosini</small></li><li style="--i:1"><span>✏️</span><b>Mashq qiling</b><small>Xatoingiz tushuntiriladi</small></li><li style="--i:2"><span>🏆</span><b>Bellashing</b><small>Guruhingiz reytingida</small></li></ol>`}
+    <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span class="hi">📝</span><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="hrank"></div></div>
+    <div class="uhd"><h2 class="h">Kitoblar</h2><a class="allb" href="#kutubxona">Hammasi ›</a></div>
+    <div class="covers">${LIB.covers()}</div>
+    <div class="foot"><span id="sync">${sync.text()}</span></div>
+  </main></div>`;
+  stopSky=FX.sky($("sky"),shuffle(WORDS.filter(w=>(w.c==="t"||w.c==="p")&&w.en.length<13).map(w=>w.en)).slice(0,60));
+  showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home()}
+const todoText=(n,staff)=>n?staff?`${n} ta ish tekshirishni kutyapti`:`${n} ta vazifa kutyapti`:staff?"Guruhlar va topshirilgan ishlar":"Ustozingiz bergan ishlar";
+
+/* ---------- Destination B1 sahifasi: kutubxonadagi kitoblardan biri ---------- */
+const COURSE="#qism-destination-b1";
+let courseTools="";
+function renderCourse(quiet,extra=courseTools){courseTools=extra;
+  const total=WORDS.filter(learned).length,next=nextUnit(),nm=next===S.last?"/"+(isG(next)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):"";
+  const all=totals(),miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
+  app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero course"><div class="in">
+    <div class="brand"><a class="btn ghost small" href="#kutubxona">← Kutubxona</a><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
+    <h1>Destination B1</h1>
+    <p>${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p>
+    <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal glow" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal glow" data-a="first">Boshlash: Unit 1</button>'}</div>
+    <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
+  </div></header>
+  <main class="in">${extra}
     <div class="uhd"><h2 class="h">Unitlar</h2><p class="hint">Har bosqichda 2 ta grammatika va 1 ta lug‘at uniti bor.</p></div>
     <div class="seg" role="group" aria-label="Unitlarni saralash">${VIEWS.map(([v,n])=>`<button data-a="view" data-v="${v}">${n}</button>`).join("")}</div>
     <div id="path"></div>
@@ -308,9 +337,6 @@ function renderHome(quiet){
     <div class="foot"><span id="sync">${sync.text()}</span><button class="link" data-a="reset">Natijani o‘chirish</button></div>
   </main></div>`;
   drawPath();
-  stopSky=FX.sky($("sky"),shuffle(WORDS.filter(w=>(w.c==="t"||w.c==="p")&&w.en.length<13).map(w=>w.en)).slice(0,60));
-  showInstall();
-  if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>{if(!el.dataset.a)FX.count(el,+el.dataset.n,el.dataset.s||"")});
   $("all-q").oninput=e=>{const flat=s=>s.toLowerCase().replace(/['`’‘]/g,""),q=flat(e.target.value.trim());
     if(q.length<2){$("found").innerHTML="";return}
     const topics=GORDER.filter(u=>flat(nameOf(u)+" "+uzOf(u)+" "+RULES[u].map(r=>r.n).join(" ")).includes(q));
@@ -322,7 +348,7 @@ function renderHome(quiet){
 function renderUnit(){
   const all=unit==="all"||unit==="gram",g=isG(unit),i=ALL.indexOf(unit),prev=ALL[i-1],nxt=ALL[i+1];
   app.innerHTML=`<header class="uhead u" style="--h:${hue(unit)}"><div class="in">
-    <div class="nav"><a class="btn" href="#home">← Bosh sahifa</a><div>${soundBtn()}${!all&&prev?`<a class="btn" href="#unit-${prev}" aria-label="Oldingi unit">‹ ${prev}</a>`:""}${!all&&nxt?`<a class="btn" href="#unit-${nxt}" aria-label="Keyingi unit">${nxt} ›</a>`:""}</div></div>
+    <div class="nav"><a class="btn" href="${COURSE}">← Unitlar</a><div>${soundBtn()}${!all&&prev?`<a class="btn" href="#unit-${prev}" aria-label="Oldingi unit">‹ ${prev}</a>`:""}${!all&&nxt?`<a class="btn" href="#unit-${nxt}" aria-label="Keyingi unit">${nxt} ›</a>`:""}</div></div>
     <div class="title">${icon(unit)}<div><h1 class="${g&&!all?"long":""}">${nameOf(unit)}</h1><p>${all?(g?"28 ta grammatika mavzusi":"Barcha lug‘at unitlari"):`Unit ${unit} · ${uzOf(unit)}`}</p></div></div>
     <div class="info"><span class="meter"><i id="um"></i></span><span id="uc"></span></div>
   </div>${all?"":`<span class="bignum" aria-hidden="true">${unit}</span>`}</header>
@@ -694,7 +720,7 @@ function rows(){
 }
 
 /* ---------- tahlil va xatolar ---------- */
-const sub=(title,desc)=>`<header class="uhead u" style="--h:262"><div class="in"><div class="nav"><a class="btn" href="#home">← Bosh sahifa</a><div>${soundBtn()}</div></div><div class="title"><div><h1>${title}</h1><p>${desc}</p></div></div></div></header>`;
+const sub=(title,desc,back=["#home","Bosh sahifa"])=>`<header class="uhead u" style="--h:262"><div class="in"><div class="nav"><a class="btn" href="${back[0]}">← ${back[1]}</a><div>${soundBtn()}</div></div><div class="title"><div><h1>${title}</h1><p>${desc}</p></div></div></div></header>`;
 function renderStats(){
   const all=totals(),miss=missList(),known=WORDS.filter(learned).length;
   const rowsOf=[[GORDER,GK],[ORDER,VK]],skills=GK.concat(VK).map(k=>({k,...totals((u,x)=>x===k)}));
@@ -705,7 +731,7 @@ function renderStats(){
   const advice=!all.n?`<p>Hali javob yo‘q. Istalgan unitda mashq bajaring, shunda bu yerda qaysi joy oqsayotgani ko‘rinadi.</p><a class="btn signal" href="#unit-${S.last}">Unit ${S.last} dan boshlash</a>`
     :cells.length?`<p>Eng kuchsiz joyingiz: <b>Unit ${cells[0].u}, ${SKILL[cells[0].k].toLowerCase()}</b> (${cells[0].p}% to‘g‘ri). ${tried.length?`Umumiy olganda <b>${SKILL[tried[0].k].toLowerCase()}</b> ustida ko‘proq ishlang.`:""}</p><div class="row-btns">${cells.slice(0,3).map((c,i)=>`<button class="btn ${i?"":"signal"}" data-a="drill" data-u="${c.u}" data-k="${c.k}">Unit ${c.u}: ${SKILL[c.k]}</button>`).join("")}</div>`
     :`<p>Hozircha sezilarli kuchsiz joy yo‘q. Ko‘proq mashq bajarsangiz, tahlil aniqroq bo‘ladi.</p>`;
-  app.innerHTML=sub("Tahlil","Qayerda xato ko‘p va nimani ishlash kerak")+`<main class="in">
+  app.innerHTML=sub("Tahlil","Qayerda xato ko‘p va nimani ishlash kerak",[COURSE,"Destination B1"])+`<main class="in">
     <section class="stats four">
       <div class="stat"><div><b data-n="${all.n}">${all.n}</b><small>jami javob</small></div></div>
       <div class="stat"><div><b>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
@@ -723,7 +749,7 @@ function renderStats(){
 }
 function renderWeak(){
   const items=shuffle(missList().slice(0,15).map(([id])=>itemOf(id)));
-  app.innerHTML=sub("Xatolar ustida ishlash","Ilgari adashgan savollaringiz. Ikki marta to‘g‘ri topsangiz, ro‘yxatdan chiqadi")+`<main class="in u" style="--h:262"><section id="view"></section></main>`;
+  app.innerHTML=sub("Xatolar ustida ishlash","Ilgari adashgan savollaringiz. Ikki marta to‘g‘ri topsangiz, ro‘yxatdan chiqadi",[COURSE,"Destination B1"])+`<main class="in u" style="--h:262"><section id="view"></section></main>`;
   if(!items.length){$("view").innerHTML=`<div class="panel pop"><h2>Xato qolmagan</h2><p>Mashq yoki test bajaring. Adashgan savollaringiz shu yerga tushadi.</p><a class="btn signal" href="#unit-${S.last}">Unit ${S.last} ga o‘tish</a></div>`;return}
   session(items,items.length+" ta savol","Har birini diqqat bilan yeching.","weak");openDraft();X.title=X.items.length+" ta savol";sheet($("view"));
 }
@@ -943,13 +969,13 @@ function route(){
   if(stopSky){stopSky();stopSky=null}
   if(r){
     const u=r.u;
-    unit=u;page="unit";cat=pending&&pending.cat||"all";find=pending&&pending.find||"";pending=null;if(typeof u==="number"){S.last=u;lastUnit=u}
+    unit=u;page="unit";cat=pending&&pending.cat||"all";find=pending&&pending.find||"";pending=null;if(typeof u==="number"){S.last=u;lastUnit=u;visit("#unit-"+u,"","")}
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
-    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||"home";
-    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(page!=="home")ACC.render(page);else{renderHome();
-      const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
+    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||RANK.page(h)||"home";
+    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(page!=="home")ACC.render(page);else renderHome();
+    if(h===COURSE){const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   LIB.nav();window.scrollTo(0,0);
 }

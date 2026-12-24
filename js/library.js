@@ -39,12 +39,13 @@ const soon='<span class="soon">Tez orada</span>';
 const tools=html=>isAdmin()?`<div class="admin-tools">${html}</div>`:"";
 const box=(html)=>`<div class="panel pop">${html}</div>`;
 function nav(){
-  let el=$("tabbar");const at=page==="home"||page==="stats"||page==="weak"?"home":page==="library"||page==="part"?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
+  let el=$("tabbar");const at=page==="home"||page==="rating"?"home":["library","part","stats","weak"].includes(page)?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
   document.body.classList.toggle("hastab",!!at);
   if(!el){el=document.createElement("nav");el.id="tabbar";el.setAttribute("aria-label","Asosiy menyu");
     el.innerHTML=[["home","#home","Bosh sahifa"],["lib","#kutubxona","Kutubxona"],["task","#vazifalar","Vazifalar"],["me","#profil","Profil"]].map(([k,h,n])=>`<a href="${h}" data-t="${k}">${svg(k)}<span>${n}</span></a>`).join("");document.body.append(el)}
   el.hidden=!at;el.querySelectorAll("a").forEach(a=>a.dataset.t===at?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));dot(CLS.tally())}
-function dot(n){const a=document.querySelector('#tabbar [data-t="task"]');if(!a)return;let i=a.querySelector("i");if(!n){if(i)i.remove();return}if(!i){i=document.createElement("i");a.append(i)}i.textContent=n>99?"99+":n;a.setAttribute("aria-label",`Vazifalar: ${n} ta ish kutyapti`)}
+function dot(n){const t=$("htodo"),m=ACC.me();if(t&&m)t.textContent=todoText(n,m.role!=="student");
+  const a=document.querySelector('#tabbar [data-t="task"]');if(!a)return;let i=a.querySelector("i");if(!n){if(i)i.remove();return}if(!i){i=document.createElement("i");a.append(i)}i.textContent=n>99?"99+":n;a.setAttribute("aria-label",`Vazifalar: ${n} ta ish kutyapti`)}
 /* vazifaga dars biriktirish uchun */
 const parts=()=>sortBy(cat.books).flatMap(b=>partsOf(b.id)).filter(ready).map(p=>({id:p.id,name:full(p)}));
 const unitsFor=id=>id===B1?ALL.map(u=>({href:"#unit-"+u,title:`Unit ${u}: ${nameOf(u)}`})):unitsOf(id).filter(u=>u.ready).map(u=>({href:"#dars-"+u.id,title:u.title}));
@@ -58,7 +59,12 @@ function library(){
     <div class="chips lv" role="group" aria-label="Daraja">${["",...LEVELS].map(l=>`<button data-l="level" data-v="${l}" aria-pressed="${l===level}">${l||"Hammasi"}</button>`).join("")}</div>
     ${tools(`<button class="btn" data-l="book">${svg("plus")}Kitob qo‘shish</button>`)}
     <div id="shelf"></div></main>`;
-  $("lq").oninput=e=>{query=e.target.value;shelf()};shelf();refresh(shelf)}
+  $("lq").oninput=e=>{query=e.target.value;shelf()};
+  const want=location.hash.split("/")[1];if(want){level=query="";$("lq").value="";app.querySelectorAll('[data-l="level"]').forEach(x=>x.setAttribute("aria-pressed",!x.dataset.v))}
+  shelf();refresh(shelf);if(want)setTimeout(()=>{const b=$("book-"+want);if(b){b.scrollIntoView({behavior:FX.reduce?"auto":"smooth",block:"start"});b.classList.add("hot")}},80)}
+/* bosh sahifadagi javon: hamma kitob teng */
+const abbr=b=>esc(b.title.replace(/[^A-Z0-9]/g,"").slice(0,4)||b.title.slice(0,2));
+const covers=()=>sortBy(cat.books).map((b,i)=>{const ps=partsOf(b.id);return `<a class="hbook u" style="--h:${b.hue};--i:${i}" href="${ps.length===1?"#qism-"+ps[0].id:"#kutubxona/"+b.id}"><span class="cover" aria-hidden="true"><i></i><b>${abbr(b)}</b></span><b>${esc(b.title)}</b><small>${esc(b.levels.join(", "))}</small></a>`}).join("");
 const flat=s=>s.toLowerCase().replace(/['`’‘ʻ]/g,"").replace(/\s+/g," ").trim();
 function shelf(){const el=$("shelf");if(!el)return;const q=flat(query);
   el.innerHTML=(q.length>1?found(q):"")||(q.length>1?`<p class="hint">Hech narsa topilmadi. Boshqacha yozib ko‘ring.</p>`:sortBy(cat.books).map(card).filter(Boolean).join("")||'<p class="hint">Bu darajada kitob yo‘q.</p>')}
@@ -66,7 +72,7 @@ const hits=l=>!level||l.includes(level);
 function card(b,i){
   const all=partsOf(b.id),ps=all.filter(p=>hits(p.levels.length?p.levels:b.levels));if(level&&!ps.length&&(all.length||!hits(b.levels)))return"";
   const gs=[...new Set(ps.map(p=>p.grp))],g=gs.includes(grp[b.id])?grp[b.id]:gs[0]||"",list=ps.filter(p=>p.grp===g),n=list.filter(ready).length;
-  return `<article class="book u" style="--h:${b.hue};--i:${i}"><div class="cover" aria-hidden="true"><i></i><b>${esc(b.title.replace(/[^A-Z0-9]/g,"").slice(0,4)||b.title.slice(0,2))}</b></div>
+  return `<article class="book u" id="book-${b.id}" style="--h:${b.hue};--i:${i}"><div class="cover" aria-hidden="true"><i></i><b>${abbr(b)}</b></div>
     <div class="binfo"><h2>${esc(b.title)}</h2><p>${esc(b.about)}</p><div class="tags">${b.levels.map(l=>`<span>${esc(l)}</span>`).join("")}</div>
     ${gs.length>1?`<div class="seg two" role="group" aria-label="Turi">${gs.map(x=>`<button data-l="grp" data-b="${b.id}" data-v="${esc(x)}" aria-pressed="${x===g}">${esc(x||"Asosiy")}</button>`).join("")}</div>`:""}
     <div class="pchips">${list.map((p,k)=>{const one=p.title===b.title;return `<a href="#qism-${p.id}" class="${ready(p)?"on":""} ${one?"wide":""}" style="--k:${k}" aria-label="${esc(full(p))}${ready(p)?"":", tez orada"}">${one?"Ochish":esc(p.title)}</a>`}).join("")||soon}</div>
@@ -87,12 +93,13 @@ const partId=()=>location.hash.slice(6);
 function partPage(){
   const p=part(partId());
   if(!p){app.innerHTML=top("Topilmadi","Bu qism yo‘q yoki o‘chirilgan",["#kutubxona","Kutubxona"])+`<main class="in">${box('<p>Kutubxonadan boshqa kitob tanlang.</p><a class="btn signal" href="#kutubxona">Kutubxona</a>')}</main>`;refresh(partPage);return}
-  const us=unitsOf(p.id),first=us.find(u=>u.ready),app1=isApp(p);
-  app.innerHTML=top(full(p),(p.levels.join(", ")||"")+(app1?` · ${ALL.length} ta unit`:us.length?` · ${us.length} ta bo‘lim`:""),["#kutubxona","Kutubxona"],hueOf(p))+`<main class="in">
+  if(isApp(p))return renderCourse(false,tools(`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`));
+  const us=unitsOf(p.id),first=us.find(u=>u.ready);
+  app.innerHTML=top(full(p),(p.levels.join(", ")||"")+(us.length?` · ${us.length} ta bo‘lim`:""),["#kutubxona","Kutubxona"],hueOf(p))+`<main class="in">
     ${p.note?`<p class="card">${esc(p.note)}</p>`:""}
-    ${app1?`<a class="btn signal center" href="#unit-${nextUnit()}">Davom etish: Unit ${nextUnit()}</a>`:first?`<a class="btn signal center" href="#dars-${first.id}">Boshlash: ${esc(first.title)}</a>`:""}
-    ${tools((app1?"":`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`)+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)}
-    ${app1?`<div class="flat">${ALL.map((u,i)=>unitRow(u,Math.min(i,10))).join("")}</div>`:us.length?`<div class="rows">${us.map((u,i)=>row(`#dars-${u.id}`,i+1,u.title,"",u.ready?"":soon,hueOf(p),i)).join("")}</div>`:box(`<span class="big">⏳</span><h2>Tez orada</h2><p>Bu qismning bo‘limlari hali kiritilmagan.</p>`)}
+    ${first?`<a class="btn signal center" href="#dars-${first.id}">Boshlash: ${esc(first.title)}</a>`:""}
+    ${tools(`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)}
+    ${us.length?`<div class="rows">${us.map((u,i)=>row(`#dars-${u.id}`,i+1,u.title,"",u.ready?"":soon,hueOf(p),i)).join("")}</div>`:box(`<span class="big">⏳</span><h2>Tez orada</h2><p>Bu qismning bo‘limlari hali kiritilmagan.</p>`)}
   </main>`;refresh(partPage)}
 
 /* ---------- dars ---------- */
@@ -115,7 +122,7 @@ async function lessonPage(){
     if(want&&(p.sections||[]).includes(want)&&!L.list.some(l=>l.kind===want)){shell(tabsOf(ordered,p.sections,want,uid),none);return}
     const pick=ordered.find(l=>l.id===want||l.kind===want)||ordered[0];
     const [les,ex]=await Promise.all([sb.from("lessons").select("*").eq("id",pick.id).single().then(need),sb.from("exercises").select("id,note,prompt,options,sort").eq("lesson_id",pick.id).order("sort").then(need)]);await loadResults();
-    if(location.hash!==hash)return;
+    if(location.hash!==hash)return;visit("#dars-"+uid,u.title,full(p));
     const qs=ex.filter(e=>!e.note),dr=(read(DRAFT)||{})[pick.id]||{};
     Object.assign(L,{les,ex,qs,val:Object.fromEntries(qs.map(q=>[q.id,dr[q.id]||""])),res:null,keys:null,tab:"text",hue,next:nx,sure:false});
     shell(tabsOf(ordered,p.sections||[],les.id,uid),body());bindLesson()
@@ -316,5 +323,5 @@ document.getElementById("app").addEventListener("click",async e=>{
   else if(a==="dellesson")deleteLesson(b)});
 
 const PG={library,part:partPage,lesson:lessonPage,edit:editor};
-return{page:h=>h==="#kutubxona"?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
-  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
+return{page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
+  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
