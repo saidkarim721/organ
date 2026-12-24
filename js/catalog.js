@@ -1,10 +1,10 @@
 /* Kutubxona ro‘yxatining boshlang‘ich nusxasi: baza ochilguncha va internetsiz ko‘rinadi. Asosiysi bazada, uni admin saytdan o‘zgartiradi. */
 const CATALOG={books:[
 {id:"destination",title:"Destination",about:"Grammatika va lug‘at: tushuntirish, keyin mashq",levels:["B1","B2","C1","C2"],hue:214,sort:1},
-{id:"words4000",title:"4000 Essential English Words",about:"Eng kerakli 4000 so‘z, har unitda matn bilan",levels:["A2","B1","B2","C1"],hue:32,sort:2},
+{id:"words4000",title:"4000 Essential English Words",about:"Mavzuli so‘zlar: yodlash, gapda ishlatish, eshitib yozish",levels:["A2","B1","B2","C1"],hue:32,sort:2},
 {id:"reading-challenge",title:"Reading Challenge",about:"Qiziqarli matnlar va o‘qib tushunish savollari",levels:["B1","B2"],hue:172,sort:3},
 {id:"listening-strategies",title:"Listening Strategies for the IELTS Test",about:"IELTS Listening uchun usullar va mashqlar",levels:["IELTS"],hue:262,sort:4},
-{id:"cambridge-ielts",title:"Cambridge IELTS",about:"1 dan 21 gacha to‘liq imtihon testlari",levels:["IELTS"],hue:354,sort:5}],
+{id:"cambridge-ielts",title:"Cambridge IELTS",about:"IELTS uslubidagi qisqa mashqlar, to‘rt ko‘nikma bo‘yicha",levels:["IELTS"],hue:354,sort:5}],
 parts:[
 {id:"destination-b1",book_id:"destination",title:"B1",grp:"",levels:["B1"],sections:[],note:"",sort:1},
 {id:"destination-b2",book_id:"destination",title:"B2",grp:"",levels:["B2"],sections:[],note:"",sort:2},

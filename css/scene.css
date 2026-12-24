@@ -216,3 +216,11 @@
 
 .quiet .coin3,.quiet .o3{animation:none}
 @media (prefers-reduced-motion:reduce){.bk3,.o3{transition:none!important}}
+
+/* hamma kitob sahifasi B1 shablonida */
+.hero.course h1.long{font-size:clamp(1.35rem,5.4vw,2.3rem);line-height:1.12}
+.ico.txt.n{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.urow.dim{opacity:.6}
+.quick.two{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.quick.two .tile{grid-column:auto}
+@media (max-width:719px){.route[style*="--n"]{grid-template-columns:repeat(min(7,var(--n)),minmax(0,1fr))}}
+@media (min-width:720px){.stage[open] .srows.four{grid-template-columns:repeat(4,minmax(0,1fr))}}

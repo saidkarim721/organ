@@ -12,7 +12,9 @@ const {need,say,twice}=ACC,isAdmin=()=>!!(ACC.me()&&ACC.me().role==="admin");
 const sortBy=l=>l.slice().sort((a,b)=>a.sort-b.sort||(a.id<b.id?-1:1));
 
 /* ---------- ro‘yxat ---------- */
-let cat=read(CKEY)||CATALOG,loadedAt=0,loading=null,results={},resFor="",level="",query="",grp={};
+const OLD={"Eng kerakli 4000 so‘z, har unitda matn bilan":"Mavzuli so‘zlar: yodlash, gapda ishlatish, eshitib yozish","1 dan 21 gacha to‘liq imtihon testlari":"IELTS uslubidagi qisqa mashqlar, to‘rt ko‘nikma bo‘yicha"};
+const honest=c=>{c.books.forEach(b=>{if(OLD[b.about])b.about=OLD[b.about]});return c};
+let cat=honest(read(CKEY)||CATALOG),loadedAt=0,loading=null,results={},resFor="",level="",query="",grp={};
 async function table(name,cols){let all=[];for(let from=0;;from+=1000){
   const r=await fetch(`${CLOUD.url}/rest/v1/${name}?select=${cols}&order=sort,id&offset=${from}&limit=1000`,{headers:{apikey:CLOUD.key}});
   if(!r.ok)throw new Error("fetch "+r.status);const x=await r.json();all=all.concat(x);if(x.length<1000)return all}}
@@ -20,12 +22,12 @@ function load(force){
   if(!CLOUD.key||!force&&Date.now()-loadedAt<60000)return Promise.resolve(false);
   return loading||(loading=(async()=>{try{
     const [books,parts,units]=await Promise.all([table("books","id,title,about,levels,hue,sort"),table("parts","id,book_id,title,grp,levels,sections,note,sort"),table("units","id,part_id,title,sort,ready")]);
-    if(!books.length)return false;const next={books,parts,units},changed=JSON.stringify(next)!==JSON.stringify(cat);
+    if(!books.length)return false;const next=honest({books,parts,units}),changed=JSON.stringify(next)!==JSON.stringify(cat);
     cat=next;loadedAt=Date.now();write(CKEY,cat);return changed}catch(e){return false}finally{loading=null}})())}
 /* yangi ro‘yxat kelsa, ochiq sahifa o‘zi yangilanadi (qidiruv maydoni buzilmaydi) */
 const refresh=draw=>{const h=location.hash;load().then(ch=>{if(ch&&location.hash===h)draw()})};
 async function loadResults(){const me=ACC.me();if(!me)return results={};if(resFor===me.id)return results;
-  try{const sb=await ACC.lib(),r=need(await sb.from("lesson_results").select("lesson_id,best,total"));results=Object.fromEntries(r.map(x=>[x.lesson_id,x]));resFor=me.id}catch(e){}return results}
+  try{const sb=await ACC.lib(),r=need(await sb.from("lesson_results").select("lesson_id,best,total"));results=Object.fromEntries(r.map(x=>[x.lesson_id,x]));resFor=me.id;const w=await sb.from("lesson_results").select("lesson_id,lessons(unit_id)");if(!w.error)COURSE_UI.link(w.data)}catch(e){}return results}
 const book=id=>cat.books.find(b=>b.id===id),part=id=>cat.parts.find(p=>p.id===id),unitOf=id=>cat.units.find(u=>u.id===id);
 const partsOf=b=>sortBy(cat.parts.filter(p=>p.book_id===b)),unitsOf=p=>sortBy(cat.units.filter(u=>u.part_id===p));
 const B1="destination-b1",isApp=p=>p.id===B1;
@@ -93,18 +95,16 @@ function found(q){
 const row=(href,n,title,sub,end,hue,i,off)=>`<a class="prow u ${end===soon?"dim":""}" href="${href}" style="--h:${hue};--i:${Math.min(i,14)}"><span class="num">${n===""?svg("lib"):esc(n)}</span><span class="tx"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${end||'<span class="arr" aria-hidden="true">›</span>'}</a>`;
 
 /* ---------- qism ---------- */
+/* mashqlar kimniki ekani ochiq aytiladi: kitobning o‘zi yuklanmaguncha ular O‘rganniki */
+const OWN={destination:"Unit nomlari kitobdagidek, mashqlarni O‘rgan tuzgan.",words4000:"So‘zlarni O‘rgan tanlagan, ular kitobdagi ro‘yxatdan farq qiladi.","reading-challenge":"Mavzular kitobdagidek, matn va savollarni O‘rgan yozgan.","listening-strategies":"Mashqlarni O‘rgan tuzgan, ular kitob matni emas.","cambridge-ielts":"IELTS uslubidagi qisqa mashqlar. Asl Cambridge testlari emas."};
 const partId=()=>location.hash.slice(6);
 function partPage(){
   const p=part(partId());
   if(!p){app.innerHTML=top("Topilmadi","Bu qism yo‘q yoki o‘chirilgan",["#kutubxona","Kutubxona"])+`<main class="in">${box('<p>Kutubxonadan boshqa kitob tanlang.</p><a class="btn signal" href="#kutubxona">Kutubxona</a>')}</main>`;refresh(partPage);return}
   if(isApp(p))return renderCourse(false,tools(`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`));
-  const us=unitsOf(p.id),first=us.find(u=>u.ready);
-  app.innerHTML=top(full(p),(p.levels.join(", ")||"")+(us.length?` · ${us.length} ta bo‘lim`:""),["#kutubxona","Kutubxona"],hueOf(p),"",SCENE.book(p.id,esc(full(p)),"lg"))+`<main class="in u" style="--h:${hueOf(p)}">
-    ${p.note?`<p class="card">${esc(p.note)}</p>`:""}
-    ${first?`<a class="btn signal center" href="#dars-${first.id}">Boshlash: ${esc(first.title)}</a>`:""}
-    ${tools(`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)}
-    ${us.length?`<div class="rows">${us.map((u,i)=>row(`#dars-${u.id}`,i+1,u.title,"",u.ready?"":soon,hueOf(p),i)).join("")}</div>`:box(`<h2>Tez orada</h2><p>Bu qismning bo‘limlari hali kiritilmagan.</p>`)}
-  </main>`;refresh(partPage)}
+  const hash=location.hash,draw=()=>COURSE_UI.page({p,title:full(p),h:hueOf(p),us:unitsOf(p.id),res:results,own:OWN[p.book_id]||"",tools:tools(`<button class="btn" data-l="units" data-p="${p.id}">${svg("plus")}Unitlar qo‘shish</button>`+`<button class="btn" data-l="part" data-id="${p.id}">${svg("pen")}Qism</button>`)});
+  draw();refresh(partPage);if(ACC.me()&&resFor!==ACC.me().id)loadResults().then(()=>{if(location.hash===hash&&Object.keys(results).length)draw()})}
+
 
 /* ---------- dars ---------- */
 /* yangi SQL hali ishlatilmagan bo‘lsa, eski yo‘l bilan */
@@ -122,7 +122,7 @@ async function lessonPage(){
   if(!ACC.me()){shell("",box(`<span class="big">${svg("lock")}</span><h2>Avval kiring</h2><p>Bu darsni ochish uchun hisobingizga kiring.</p><a class="btn signal" href="#kirish">Kirish</a>`));return}
   if(!L||L.unit!==uid||L.stale){shell(ph,'<div class="skel" aria-label="Yuklanmoqda"><i></i><i></i><i></i></div>')}
   try{
-    const sb=await ACC.lib();if(!L||L.unit!==uid||L.stale||L.who!==ACC.me().id){const list=await lessonsOf(sb,uid);if(location.hash!==hash)return;L={unit:uid,list,who:ACC.me().id}}
+    const sb=await ACC.lib();if(!L||L.unit!==uid||L.stale||L.who!==ACC.me().id){const list=await lessonsOf(sb,uid);if(location.hash!==hash)return;L={unit:uid,list,who:ACC.me().id};COURSE_UI.learn(uid,list.filter(l=>l.published!==false).map(l=>l.id))}
     if(!L.list.length){shell(ph,isAdmin()?box("<h2>Hali dars yo‘q</h2><p>Birinchi darsni qo‘shing. “Saytda ko‘rinsin” belgilangach, hammaga ochiladi.</p>"):box(`<span class="big">${svg("lock")}</span><h2>Guruh a’zolari uchun</h2><p>Ustozingiz bergan kod bilan guruhga qo‘shiling, darslar ochiladi. Destination B1 esa hammaga ochiq.</p><a class="btn signal" href="#vazifalar">Guruhga qo‘shilish</a><a class="btn" href="#qism-${B1}">Destination B1</a>`));return}
     const ordered=(p.sections||[]).flatMap(k=>L.list.filter(l=>l.kind===k)).concat(L.list.filter(l=>!(p.sections||[]).includes(l.kind)));
     if(want&&(p.sections||[]).includes(want)&&!L.list.some(l=>l.kind===want)){shell(tabsOf(ordered,p.sections,want,uid),none);return}
@@ -312,7 +312,7 @@ async function deleteLesson(b){if(!twice(b,"Dars va savollari o‘chirilsinmi?")
 
 /* ---------- bosishlar ---------- */
 document.getElementById("app").addEventListener("click",async e=>{
-  const b=e.target.closest("[data-l]");if(!b||b.disabled)return;const a=b.dataset.l,v=b.dataset.v,qn=b.closest("[data-n]"),n=qn?+qn.dataset.n:0;
+  const b=e.target.closest("[data-l]");if(!b||b.disabled)return;const a=b.dataset.l,v=b.dataset.v,qn=b.closest("[data-n]"),n=qn?+qn.dataset.n:0;if(COURSE_UI.act(a,b))return;
   if(a==="level"){level=v;app.querySelectorAll('[data-l="level"]').forEach(x=>x.setAttribute("aria-pressed",x===b));shelf()}
   else if(a==="grp"){grp[b.dataset.b]=v;shelf();app.querySelectorAll(".book").forEach(x=>x.classList.add("still"))}
   else if(a==="book")bookForm(b.dataset.id);else if(a==="part")partForm(b.dataset.b,b.dataset.id);else if(a==="units")unitsForm(b.dataset.p);else if(a==="unit")unitForm(b.dataset.id);
@@ -340,4 +340,4 @@ document.getElementById("app").addEventListener("click",async e=>{
 
 const PG={library,part:partPage,lesson:lessonPage,edit:editor};
 return{coverOf,page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
-  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,play,units:()=>cat.units,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
+  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};COURSE_UI.reset();resFor=""},top,box,row,svg,dot,load,play,units:()=>cat.units,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
