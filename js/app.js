@@ -245,7 +245,7 @@ const canSpeak="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window
 function speak(t){if(!canSpeak)return;const u=new SpeechSynthesisUtterance(t.replace("(isement)","").replace("(ination)","ination").replace(/\bsb\b/g,"somebody").replace(/\bsth\b/g,"something").replace(/[()]/g,"").replace(/\//g," or "));u.lang="en-GB";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function hit(el,ok){
-  if(ok){combo++;FX.sfx.right(combo);if(el){const [x,y]=FX.at(el);FX.burst(x,y,combo>4?34:18);if(combo>=3)FX.text(x,y-20,combo+" ketma-ket!")}}
+  if(ok){combo++;if(combo===5)PLAY.did("combo");FX.sfx.right(combo);if(el){const [x,y]=FX.at(el);FX.burst(x,y,combo>4?34:18);if(combo>=3)FX.text(x,y-20,combo+" ketma-ket!")}}
   else{combo=0;FX.sfx.wrong();if(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}}}
 const pool=()=>WORDS.filter(w=>(unit==="all"||w.u===unit)&&(cat==="all"||w.c===cat));
 const front=w=>S.dir==="en"?w.en:w.uz;
@@ -289,7 +289,7 @@ function renderHome(quiet){
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero"><canvas id="sky" aria-hidden="true"></canvas><div class="in">
     <div class="brand"><span>O‘rgan</span><div>${soundBtn()}${ACC.badge()}</div></div>
     ${me?`<h1><span style="--i:0">Salom,</span> <em class="nm" style="--i:1">${esc(me.name)}!</em></h1>`:'<h1><span style="--i:0">Ingliz tilini</span> <em style="--i:1">bekatma-bekat</em> <span style="--i:2">zabt eting</span></h1>'}
-    <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`Oxirgi darsingiz: <b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Kitobni tanlang, qisqa darsni o‘qing va mashq bajaring. Javobingiz darhol tekshiriladi. Hammasi bepul."}</p>
+    <p>${staff?"Guruhlaringizga vazifa bering, ishlarni tekshiring va natijalarni kuzating.":go1?`Oxirgi darsingiz: <b>${esc(go1.t)}</b><br>${esc(go1.s)}`:"Kitobni tanlang, qisqa darsni o‘qing va mashq bajaring. Javobingiz darhol tekshiriladi. Boshlash bepul."}</p>
     <div class="cta"><a class="btn signal glow" href="${main[0]}">${main[1]}</a><button class="btn ghost" id="install" data-a="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Ilovani o‘rnatish</button></div>
   </div></header>
   <main class="in">
@@ -298,13 +298,15 @@ function renderHome(quiet){
       <div class="stat"><div><b data-n="${streak()}">${streak()}</b><small>kunlik seriya</small></div></div>
       <div class="stat"><div id="hweek"><b>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
     </section>`:`<ol class="steps3"><li style="--i:0"><span>📚</span><b>Kitob tanlang</b><small>O‘z darajangizga mosini</small></li><li style="--i:1"><span>✏️</span><b>Mashq qiling</b><small>Xatoingiz tushuntiriladi</small></li><li style="--i:2"><span>🏆</span><b>Bellashing</b><small>Guruhingiz reytingida</small></li></ol>`}
-    <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span class="hi">📝</span><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="hrank"></div></div>
+    ${staff?"":PLAY.homeBox()}
+    <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span class="hi">📝</span><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="hrank"></div><div id="hprem"></div></div>
     <div class="uhd"><h2 class="h">Kitoblar</h2><a class="allb" href="#kutubxona">Hammasi ›</a></div>
     <div class="covers">${LIB.covers()}</div>
+    ${staff?"":PLAY.homeGames()}
     <div class="foot"><span id="sync">${sync.text()}</span></div>
   </main></div>`;
   stopSky=FX.sky($("sky"),shuffle(WORDS.filter(w=>(w.c==="t"||w.c==="p")&&w.en.length<13).map(w=>w.en)).slice(0,60));
-  showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home()}
+  showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home();if(!staff)PLAY.homePremium()}
 const todoText=(n,staff)=>n?staff?`${n} ta ish tekshirishni kutyapti`:`${n} ta vazifa kutyapti`:staff?"Guruhlar va topshirilgan ishlar":"Ustozingiz bergan ishlar";
 
 /* ---------- Destination B1 sahifasi: kutubxonadagi kitoblardan biri ---------- */
@@ -961,7 +963,7 @@ if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol!=="fi
 /* ---------- boshqaruv ---------- */
 const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
-  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();CLS.leave();
+  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();CLS.leave();PLAY.leave();
   const h=location.hash,r=parse(),soft=same(r);
   if(r&&!r.mode){r.mode=r.u==="gram"?"ex":isG(r.u)?(S.read[r.u]?"ex":"learn"):r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
   track();
@@ -973,8 +975,8 @@ function route(){
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
-    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||RANK.page(h)||"home";
-    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(page!=="home")ACC.render(page);else renderHome();
+    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||RANK.page(h)||PLAY.page(h)||"home";
+    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(PLAY.owns(page))PLAY.render();else if(page!=="home")ACC.render(page);else renderHome();
     if(h===COURSE){const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   LIB.nav();window.scrollTo(0,0);

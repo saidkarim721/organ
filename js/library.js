@@ -39,7 +39,7 @@ const soon='<span class="soon">Tez orada</span>';
 const tools=html=>isAdmin()?`<div class="admin-tools">${html}</div>`:"";
 const box=(html)=>`<div class="panel pop">${html}</div>`;
 function nav(){
-  let el=$("tabbar");const at=page==="home"||page==="rating"?"home":["library","part","stats","weak"].includes(page)?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
+  let el=$("tabbar");const at=page==="home"||page==="rating"?"home":["library","part","stats","weak","premium"].includes(page)?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
   document.body.classList.toggle("hastab",!!at);
   if(!el){el=document.createElement("nav");el.id="tabbar";el.setAttribute("aria-label","Asosiy menyu");
     el.innerHTML=[["home","#home","Bosh sahifa"],["lib","#kutubxona","Kutubxona"],["task","#vazifalar","Vazifalar"],["me","#profil","Profil"]].map(([k,h,n])=>`<a href="${h}" data-t="${k}">${svg(k)}<span>${n}</span></a>`).join("");document.body.append(el)}
@@ -103,33 +103,37 @@ function partPage(){
   </main>`;refresh(partPage)}
 
 /* ---------- dars ---------- */
+/* yangi SQL hali ishlatilmagan bo‘lsa, eski yo‘l bilan */
+async function lessonsOf(sb,uid){const r=await sb.rpc("unit_lessons",{uid});if(!r.error)return r.data;if(r.error.code!=="PGRST202")throw r.error;return need(await sb.from("lessons").select("id,kind,title,sort,published").eq("unit_id",uid).order("sort"))}
 let L=null;/* ochiq dars: {unit,list,at,les,ex,val,res,keys,tab} */
 const lessonAt=()=>{const m=location.hash.match(/^#dars-([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/);return m||[]};
 async function lessonPage(){
   stopAudio();const [,uid,want]=lessonAt(),hash=location.hash;let u=unitOf(uid);if(!u){await load(true);if(location.hash!==hash)return;u=unitOf(uid)}
   if(!u){app.innerHTML=top("Topilmadi","Bu dars yo‘q yoki o‘chirilgan",["#kutubxona","Kutubxona"])+`<main class="in">${box('<a class="btn signal" href="#kutubxona">Kutubxona</a>')}</main>`;return}
   const p=part(u.part_id),hue=hueOf(p),us=unitsOf(p.id),i=us.indexOf(u),pr=us[i-1],nx=us[i+1];
-  const shell=(tabs,body)=>{app.innerHTML=top(u.title,full(p),["#qism-"+p.id,"Bo‘limlar"],hue,(pr?`<a class="btn" href="#dars-${pr.id}" aria-label="Oldingi: ${esc(pr.title)}">‹</a>`:"")+(nx?`<a class="btn" href="#dars-${nx.id}" aria-label="Keyingi: ${esc(nx.title)}">›</a>`:""))+`<main class="in u lesson" style="--h:${hue}">${tabs}${tools(`<button class="btn" data-l="new" data-u="${u.id}">${svg("plus")}Dars qo‘shish</button><button class="btn" data-l="unit" data-id="${u.id}">${svg("pen")}Unit</button>`)}<section id="lview">${body}</section></main>`};
+  const shell=(tabs,body)=>{app.innerHTML=top(u.title,full(p),["#qism-"+p.id,"Bo‘limlar"],hue,(pr?`<a class="btn" href="#dars-${pr.id}" aria-label="Oldingi: ${esc(pr.title)}">‹</a>`:"")+(nx?`<a class="btn" href="#dars-${nx.id}" aria-label="Keyingi: ${esc(nx.title)}">›</a>`:""))+`<main class="in u lesson" style="--h:${hue}">${tabs}${tools(`<button class="btn" data-l="new" data-u="${u.id}">${svg("plus")}Dars qo‘shish</button><button class="btn" data-l="unit" data-id="${u.id}">${svg("pen")}Unit</button>`)}<section id="lview">${body}</section></main>`;const t=app.querySelector('.ltabs [aria-current]');if(t)t.parentNode.scrollLeft=t.offsetLeft-(t.parentNode.clientWidth-t.offsetWidth)/2};
   const ph=(p.sections||[]).length?tabsOf([],p.sections,"",u.id):"";
   const none=box(`<span class="big">⏳</span><h2>Tez orada</h2><p>Bu bo‘lim darslari tayyorlanmoqda.</p><a class="btn signal" href="#qism-${B1}">Hozircha Destination B1 ni o‘qish</a>`);
   if(!u.ready&&!isAdmin()){shell(ph,none);load(true).then(()=>{const v=unitOf(uid);if(v&&v.ready&&location.hash===hash)lessonPage()});return}
   if(!ACC.me()){shell("",box(`<span class="big">${svg("lock")}</span><h2>Avval kiring</h2><p>Bu darsni ochish uchun hisobingizga kiring.</p><a class="btn signal" href="#kirish">Kirish</a>`));return}
   if(!L||L.unit!==uid||L.stale){shell(ph,'<div class="skel" aria-label="Yuklanmoqda"><i></i><i></i><i></i></div>')}
   try{
-    const sb=await ACC.lib();if(!L||L.unit!==uid||L.stale||L.who!==ACC.me().id){const list=need(await sb.from("lessons").select("id,kind,title,sort,published").eq("unit_id",uid).order("sort"));if(location.hash!==hash)return;L={unit:uid,list,who:ACC.me().id}}
+    const sb=await ACC.lib();if(!L||L.unit!==uid||L.stale||L.who!==ACC.me().id){const list=await lessonsOf(sb,uid);if(location.hash!==hash)return;L={unit:uid,list,who:ACC.me().id}}
     if(!L.list.length){shell(ph,isAdmin()?box("<h2>Hali dars yo‘q</h2><p>Birinchi darsni qo‘shing. “Saytda ko‘rinsin” belgilangach, hammaga ochiladi.</p>"):box(`<span class="big">${svg("lock")}</span><h2>Guruh a’zolari uchun</h2><p>Ustozingiz bergan kod bilan guruhga qo‘shiling, darslar ochiladi. Destination B1 esa hammaga ochiq.</p><a class="btn signal" href="#vazifalar">Guruhga qo‘shilish</a><a class="btn" href="#qism-${B1}">Destination B1</a>`));return}
     const ordered=(p.sections||[]).flatMap(k=>L.list.filter(l=>l.kind===k)).concat(L.list.filter(l=>!(p.sections||[]).includes(l.kind)));
     if(want&&(p.sections||[]).includes(want)&&!L.list.some(l=>l.kind===want)){shell(tabsOf(ordered,p.sections,want,uid),none);return}
     const pick=ordered.find(l=>l.id===want||l.kind===want)||ordered[0];
+    const k=ordered.indexOf(pick),after=ordered[k+1],nextUp=after?{h:"#dars-"+uid+"/"+after.id,t:"Keyingisi: "+after.title}:nx?{h:"#dars-"+nx.id,t:"Keyingisi: "+nx.title}:{h:"#qism-"+p.id,t:"Bo‘limlar ro‘yxati"};
+    if(pick.open===false){visit("#dars-"+uid,u.title,full(p));const fr=ordered.find(l=>l.open);shell(tabsOf(ordered,p.sections||[],pick.id,uid),PLAY.locked(pick,fr?"#dars-"+uid+"/"+fr.id:""));return}
     const [les,ex]=await Promise.all([sb.from("lessons").select("*").eq("id",pick.id).single().then(need),sb.from("exercises").select("id,note,prompt,options,sort").eq("lesson_id",pick.id).order("sort").then(need)]);await loadResults();
     if(location.hash!==hash)return;visit("#dars-"+uid,u.title,full(p));
     const qs=ex.filter(e=>!e.note),dr=(read(DRAFT)||{})[pick.id]||{};
-    Object.assign(L,{les,ex,qs,val:Object.fromEntries(qs.map(q=>[q.id,dr[q.id]||""])),res:null,keys:null,tab:"text",hue,next:nx,sure:false});
+    Object.assign(L,{les,ex,qs,val:Object.fromEntries(qs.map(q=>[q.id,dr[q.id]||""])),res:null,keys:null,tab:"text",hue,next:nx,nextUp,sure:false});
     shell(tabsOf(ordered,p.sections||[],les.id,uid),body());bindLesson()
   }catch(e){if(location.hash===hash)shell(ph,box(`<h2>Ochilmadi</h2><p>${say(e)}</p><button class="btn signal" data-l="again">Qayta urinish</button>`))}}
 function tabsOf(list,sections,at,uid){
-  const items=list.map(l=>({href:l.id,n:l.title,k:l.kind,off:!l.published})).concat(sections.filter(k=>!list.some(l=>l.kind===k)).map(k=>({href:k,n:KIND[k],k,soon:1})));
-  return items.length<2?"":`<nav class="ltabs" aria-label="Darslar">${items.map(t=>`<a href="#dars-${uid}/${t.href}" ${t.href===at?'aria-current="page"':""} class="${t.soon?"dim":""}">${esc(t.n)}${t.soon?"<small>Tez orada</small>":t.off?"<small>Qoralama</small>":""}</a>`).join("")}</nav>`}
+  const items=list.map(l=>({href:l.id,n:l.title,k:l.kind,off:!l.published,shut:l.open===false,win:results[l.id]&&results[l.id].best===results[l.id].total})).concat(sections.filter(k=>!list.some(l=>l.kind===k)).map(k=>({href:k,n:KIND[k],k,soon:1})));
+  return items.length<2?"":`<nav class="ltabs" aria-label="Darslar">${items.map(t=>`<a href="#dars-${uid}/${t.href}" ${t.href===at?'aria-current="page"':""} class="${t.soon?"dim":""}"><span>${t.shut?'<i aria-label="Premium">⭐</i> ':t.win?'<i aria-label="Bajarilgan">✓</i> ':""}${esc(t.n)}</span>${t.soon?"<small>Tez orada</small>":t.off?"<small>Qoralama</small>":""}</a>`).join("")}</nav>`}
 /* oddiy matn: # sarlavha, - ro‘yxat, **qalin** */
 function fmt(t){const line=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   return t.replace(/\r/g,"").split(/\n{2,}/).filter(x=>x.trim()).map(b=>{const ls=b.split("\n").filter(x=>x.trim());
@@ -137,9 +141,15 @@ function fmt(t){const line=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
     let out="",buf=[];const put=()=>{if(buf.length)out+=`<p>${buf.map(line).join("<br>")}</p>`;buf=[]};
     ls.forEach(x=>{if(/^#+ /.test(x)){put();out+=`<h3>${line(x.replace(/^#+ /,""))}</h3>`}else buf.push(x)});put();return out}).join("")}
 const wordsOf=t=>t.split("\n").map(x=>x.match(/^\s*(.+?)\s*(?:=|\s[-–—]\s)\s*(.+?)\s*$/)).filter(Boolean).map(m=>[m[1],m[2]]);
+/* tayyor mashqlar savolma-savol o‘ynaladi, ustoz yuklagan darslar esa ro‘yxat ko‘rinishida qoladi */
+const isPlay=()=>!!L.les.access&&L.les.access!=="group";
+function playBody(edit){const {les,qs}=L,s=PLAY.script(les),t=les.kind==="words"&&les.body?wordCards():s?`<div class="ltext">${fmt(s.tip)}</div>`:les.body?`<div class="ltext">${fmt(les.body)}</div>`:"";
+  return edit+`<div class="single">${t}${qs.length?PLAY.intro(qs.length,results[les.id]):PLAY.extra(les)}</div>`+(qs.length?"":`<div class="row-btns"><a class="btn" href="${L.nextUp.h}">${esc(L.nextUp.t)}</a></div>`)+'<p class="hint own">Bu mashqni O‘rgan tuzgan, u kitob matni emas.</p>'}
+function play(b){const x=L;PLAY.start({les:x.les,qs:x.qs,hue:x.hue,next:x.nextUp,done:r=>{results[x.les.id]={best:r.best,total:r.total};if(L===x&&$("lview")){$("lview").innerHTML=body();bindLesson()}}},b)}
 const mark=q=>L.res?L.res.ok[q.id]?"ok":"no":"";
 function body(){
   const {les,qs}=L,best=results[les.id],draft=tools(`<button class="btn" data-l="edit">${svg("pen")}Darsni tahrirlash</button>`)+(les.published?"":'<p class="card">Bu qoralama: uni faqat admin ko‘radi.</p>');
+  if(isPlay())return playBody(draft);
   const text=(les.image?'<figure class="limg"><img id="limg" alt="Darsga oid rasm"></figure>':"")+(les.kind==="words"?wordCards():les.body?`<div class="ltext">${fmt(les.body)}</div>`:"");
   const quiz=qs.length?`<div class="qlist">${best&&!L.res?`<p class="hint">Eng yaxshi natijangiz: ${best.best} / ${best.total}</p>`:""}${questions()}</div>`:"";
   const split=text&&quiz&&les.kind==="reading",say2=les.kind==="writing"||les.kind==="speaking";
@@ -170,6 +180,7 @@ async function signed(path){const sb=await ACC.lib();return need(await sb.storag
 function bindLesson(again){
   const les=L.les,img=$("limg");if(img)signed(les.image).then(u=>{img.src=u}).catch(()=>{img.alt="Rasm yuklanmadi"});
   app.querySelectorAll(".lin").forEach(i=>{i.oninput=()=>{L.val[i.dataset.q]=i.value;count()};i.onkeydown=e=>{if(e.key!=="Enter")return;e.preventDefault();const all=[...app.querySelectorAll(".lin")],n=all[all.indexOf(i)+1];n?n.focus():i.blur()}});
+  if(isPlay())PLAY.bind(les);
   if(les.audio)bindPlayer(les);if(L.tab==="quiz")side("quiz")}
 async function check(b){
   const left=L.qs.length-filled();if(left&&!L.sure){L.sure=true;toast(left===L.qs.length?"Avval javob yozing":`${left} ta savol bo‘sh. Baribir tekshirish uchun yana bosing`);if(left===L.qs.length)L.sure=false;
@@ -234,9 +245,9 @@ async function editor(){
   const key=m[1]+"/"+m[2],isNew=m[2]==="yangi",p=part(u.part_id),back="#dars-"+u.id+(isNew?"":"/"+m[2]);
   app.innerHTML=top(isNew?"Yangi dars":"Darsni tahrirlash",full(p)+" · "+u.title,[back,"Bekor qilish"],hueOf(p))+'<main class="in"><div class="skel"><i></i><i></i></div></main>';
   const saved=(read(EDIT)||{})[key];
-  try{if(saved)E=saved;else if(isNew)E={id:null,unit_id:u.id,kind:(p.sections||[])[0]||"lesson",title:(p.sections||[]).length?KIND[p.sections[0]]:"",body:"",audio:null,image:null,published:true,questions:[]};
+  try{if(saved)E=saved;else if(isNew)E={id:null,unit_id:u.id,kind:(p.sections||[])[0]||"lesson",title:(p.sections||[]).length?KIND[p.sections[0]]:"",body:"",audio:null,image:null,published:true,access:"group",questions:[]};
     else{const sb=await ACC.lib(),[l,ex,keys]=await Promise.all([sb.from("lessons").select("*").eq("id",m[2]).single().then(need),sb.from("exercises").select("*").eq("lesson_id",m[2]).order("sort").then(need),sb.from("answer_keys").select("exercise_id,answers,exercises!inner(lesson_id)").eq("exercises.lesson_id",m[2]).then(need)]);
-      const k=Object.fromEntries(keys.map(x=>[x.exercise_id,x.answers]));E={id:l.id,unit_id:u.id,kind:l.kind,title:l.title,body:l.body,audio:l.audio,image:l.image,published:l.published,questions:ex.map(x=>blank({note:x.note,prompt:x.prompt,options:x.options,answers:k[x.id]||[]}))}}
+      const k=Object.fromEntries(keys.map(x=>[x.exercise_id,x.answers]));E={id:l.id,unit_id:u.id,kind:l.kind,title:l.title,body:l.body,audio:l.audio,image:l.image,published:l.published,access:l.access||"group",questions:ex.map(x=>blank({note:x.note,prompt:x.prompt,options:x.options,answers:k[x.id]||[]}))}}
   }catch(e){if(location.hash===hash)app.querySelector("main").innerHTML=box(`<p>${say(e)}</p><button class="btn signal" data-l="again">Qayta urinish</button>`);return}
   if(location.hash!==hash)return;E.key=key;E.was={audio:E.was?E.was.audio:E.audio,image:E.was?E.was.image:E.image};drawEditor(!!saved)}
 const keepE=()=>{const d=read(EDIT)||{};d[E.key]=E;write(EDIT,d)},dropE=()=>{const d=read(EDIT)||{};delete d[E.key];write(EDIT,Object.keys(d).length?d:null)};
@@ -250,11 +261,12 @@ function drawEditor(restored){
     <h2>Savollar <small id="qc"></small></h2><div id="eq" class="eq"></div>
     <div class="row-btns left"><button class="btn" type="button" data-l="addq" data-v="opts">${svg("plus")}Variantli savol</button><button class="btn" type="button" data-l="addq" data-v="text">${svg("plus")}Yozma savol</button><button class="btn" type="button" data-l="addq" data-v="note">${svg("plus")}Ko‘rsatma</button></div>
     <details class="xfold"><summary>Ko‘p savolni birdan qo‘shish</summary><div class="bulk">${area("e3","Har qatorga bitta savol","",7,"Yozma: <b>savol | javob</b>. Bir nechta to‘g‘ri javob: <b>savol | javob / javob2</b>.<br>Variantli: <b>savol | *to‘g‘ri | xato | xato</b>. Ko‘rsatma: qator boshiga <b># </b>.<br>Javob TRUE, FALSE, NOT GIVEN, YES yoki NO bo‘lsa, variantlari o‘zi chiqadi.","# Savollar 1–3\nShe ___ to school. | goes\n2 + 2 = ? | 3 | *4 | 5\nParis is in Italy. | FALSE")}<button class="btn" type="button" data-l="bulk">Ro‘yxatga qo‘shish</button></div></details>
+    <fieldset class="field"><legend>Kimga ochiq</legend><div class="chk">${[["group","Guruh a’zolari"],["free","Hammaga tekin"],["premium","Premium"]].map(([k,n])=>`<label><input type="radio" name="access" value="${k}" ${(E.access||"group")===k?"checked":""}><span>${n}</span></label>`).join("")}</div><small>Tekin va premium darslar savolma-savol o‘yin bo‘lib ochiladi.</small></fieldset>
     <label class="sw"><input type="checkbox" id="e4" ${E.published?"checked":""}><span>Saytda ko‘rinsin<small>O‘chirilsa, qoralama bo‘lib qoladi va uni faqat admin ko‘radi.</small></span></label>
     <p class="ferr" role="alert" hidden></p><button class="btn signal wide" type="submit">Saqlash</button>${E.id?'<button class="btn danger" type="button" data-l="dellesson">Darsni o‘chirish</button>':""}</form>`;
   drawQ();const f=$("fe");
   f.oninput=e=>{if(!E)return;const t=e.target,q=t.closest("[data-n]");if(q){const x=E.questions[+q.dataset.n];if(t.dataset.f==="prompt")x.prompt=t.value;else if(t.dataset.f==="ans")x.answers=t.value.split("/").map(s=>s.trim()).filter(Boolean);else if(t.dataset.f==="opt"){const i=+t.dataset.i,was=x.options[i];if(x.answers[0]===was&&x.right===i)x.answers=[t.value];x.options[i]=t.value}}
-    else if(t.name==="kind"){const old=E.kind;E.kind=t.value;if(!E.title||E.title===KIND[old])E.title=KIND[E.kind];drawEditor()}else if(t.id==="e1")E.title=t.value;else if(t.id==="e2")E.body=t.value;else if(t.id==="e4")E.published=t.checked;else return;keepE()};
+    else if(t.name==="kind"){const old=E.kind;E.kind=t.value;if(!E.title||E.title===KIND[old])E.title=KIND[E.kind];drawEditor()}else if(t.name==="access")E.access=t.value;else if(t.id==="e1")E.title=t.value;else if(t.id==="e2")E.body=t.value;else if(t.id==="e4")E.published=t.checked;else return;keepE()};
   f.onchange=e=>{if(!E)return;const t=e.target;if(t.dataset.f==="right"){const q=E.questions[+t.closest("[data-n]").dataset.n];q.right=+t.dataset.i;q.answers=[q.options[q.right]];keepE()}else if(t.dataset.file)upload(t)};
   f.onsubmit=e=>{e.preventDefault();saveLesson()}}
 function drawQ(){let n=0;E.questions.forEach(q=>{if(q.options.length&&q.right===undefined)q.right=q.options.indexOf(q.answers[0])});
@@ -286,7 +298,7 @@ async function saveLesson(){
     else{if(!q.answers.length)return fail("To‘g‘ri javobni yozing.",el());qs.push({prompt:q.prompt,answers:q.answers})}}
   if(qs.length>200)return fail("Bitta darsda 200 tagacha savol bo‘ladi.");
   b.disabled=true;b.textContent="Saqlanmoqda…";
-  try{const sb=await ACC.lib(),id=need(await sb.rpc("save_lesson",{p:{id:E.id,unit_id:E.unit_id,kind:E.kind,title:E.title,body:E.body,audio:E.audio,image:E.image,published:E.published,questions:qs}}));
+  try{const sb=await ACC.lib(),id=need(await sb.rpc("save_lesson",{p:{id:E.id,unit_id:E.unit_id,kind:E.kind,title:E.title,body:E.body,audio:E.audio,image:E.image,published:E.published,access:E.access||"group",questions:qs}}));
     const old=[E.was.audio!==E.audio&&E.was.audio,E.was.image!==E.image&&E.was.image].filter(Boolean);if(old.length)sb.storage.from("materials").remove(old);
     dropE();const u=E.unit_id;E=null;L=null;await load(true);toast("Dars saqlandi");go("#dars-"+u+"/"+id)}
   catch(e){fail(e.message==="bad_question"?"Savollardan birida to‘g‘ri javob yo‘q.":say(e));b.disabled=false;b.textContent="Saqlash"}}
@@ -324,4 +336,4 @@ document.getElementById("app").addEventListener("click",async e=>{
 
 const PG={library,part:partPage,lesson:lessonPage,edit:editor};
 return{page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
-  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
+  nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};resFor=""},top,box,row,svg,dot,load,play,units:()=>cat.units,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();

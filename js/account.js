@@ -43,7 +43,7 @@ const store=uid=>{let ver=null;return{
   async save(data){
     if(ver===null){const r=await sb.from("progress").insert({user_id:uid,data}).select("ver").single();if(r.error&&r.error.code==="23505")return false;ver=need(r).ver;return true}
     const r=need(await sb.from("progress").update({data}).eq("user_id",uid).eq("ver",ver).select("ver"));if(!r.length)return false;ver=r[0].ver;return true}}};
-function wipe(){Object.assign(S,EMPTY());local();SEEN={};put("organ-last-v1",null);RANK.forget();put(SKEY,null);put(DKEY,null)}
+function wipe(){Object.assign(S,EMPTY());local();SEEN={};put("organ-last-v1",null);RANK.forget();PLAY.forget();put(SKEY,null);put(DKEY,null)}
 /* qurilmadagi natija boshqa odamniki bo‘lsa, aralashmaydi; egasiz bo‘lsa, shu hisobga qo‘shiladi */
 async function enter(uid){
   const p=need(await sb.from("profiles").select("id,nick,name,role").eq("id",uid).single()),owner=get(OWNER);
@@ -109,7 +109,7 @@ function profile(){
     <section class="stats four"><div class="stat"><div><b>${streak()}</b><small>kunlik seriya</small></div></div><div class="stat"><div><b id="pun">${done}</b><small>tugatilgan unit</small></div></div><div class="stat"><div><b id="pavg">–</b><small>o‘rtacha baho</small></div></div><div class="stat"><div><b>${words}</b><small>yodlangan so‘z</small></div></div></section>
     <a class="btn center" href="#reyting">🏆 Guruh reytingi</a>
     ${me.role==="admin"?`<div class="row-btns"><a class="btn signal" href="#admin">Admin panel</a><a class="btn" href="#kutubxona">Kutubxonani boshqarish</a></div>`:""}
-    <div id="treq"></div>
+    <div id="hprem"></div><div id="treq"></div>
     <details class="xfold"><summary>Ismni o‘zgartirish</summary>${form("fn",field("name","Ism yoki taxallus",`type="text" maxlength="30" required value="${esc(me.name)}"`,"Guruh reytingida shu ko‘rinadi. Familiya yozish shart emas."),"Saqlash")}</details>
     <details class="xfold"><summary>Parolni o‘zgartirish</summary>${form("fp",field("pw","Yangi parol",PASS("new-password"),"Kamida 8 ta belgi. Boshqa qurilmalardagi hisobingiz yopiladi."),"Yangilash")}</details>
     <div id="mfa"></div>
@@ -122,7 +122,7 @@ function profile(){
   $("out").onclick=async e=>{const b=e.currentTarget,force=b.dataset.force;b.disabled=true;
     if(!await sync.flush()&&!force){b.disabled=false;b.dataset.force=1;b.textContent="Baribir chiqish";toast("Oxirgi natija hisobga saqlanmadi. Chiqsangiz, u yo‘qoladi");return}
     busy=true;try{await lib();await sb.auth.signOut({scope:"local"})}catch(x){}put(AUTH,null);busy=false;sync.detach();remember(null);LIB.forget();CLS.forget();put(OWNER,null);wipe();go("#home")};
-  if(me.role==="student")teacherBox();mfaBox();RANK.profile()}
+  if(me.role==="student")teacherBox();mfaBox();RANK.profile();PLAY.homePremium()}
 /* ikki bosqichli himoya: parolni bilgan odam ham telefonsiz kira olmaydi */
 async function mfaBox(){
   try{await lib();const fs=need(await sb.auth.mfa.listFactors()),ok=fs.totp[0],el=$("mfa");if(!el||!ok&&me.role==="student")return;
@@ -151,7 +151,7 @@ function admin(){
   if(h==="#admin-xabar"){app.innerHTML=head("Vazifalar ostidagi izohlar")+`<main class="in">${tabs}<input class="search" type="search" id="mq" placeholder="Xabardagi so‘z yoki login" aria-label="Xabar qidirish"><p class="hint">Bu ro‘yxatni ochganingiz jurnalga yoziladi.</p><div id="mlist" class="msgs"></div><button class="btn center" id="mmore" hidden>Yana ko‘rsatish</button></main>`;
     let t=0;$("mq").oninput=()=>{clearTimeout(t);t=setTimeout(()=>messages(),500)};$("mmore").onclick=()=>messages(true);delMsg($("mlist"));return messages()}
   if(h==="#admin-jurnal"){app.innerHTML=head("Admin amallari tarixi")+`<main class="in">${tabs}<section class="card"><h2>Oxirgi amallar</h2><div id="alog" class="alist"><p class="hint">Yuklanmoqda…</p></div></section></main>`;return journal()}
-  app.innerHTML=head("Ustozlar va foydalanuvchilar")+`<main class="in">${tabs}<div id="mfaw"></div><section class="card"><h2>Ustoz so‘rovlari</h2><div id="reqs" class="alist"><p class="hint">Yuklanmoqda…</p></div></section>
+  app.innerHTML=head("Ustozlar va foydalanuvchilar")+`<main class="in">${tabs}<div id="mfaw"></div><section class="card" id="prem"><h2>Premium so‘rovlari</h2><p class="hint">Yuklanmoqda…</p></section><section class="card"><h2>Ustoz so‘rovlari</h2><div id="reqs" class="alist"><p class="hint">Yuklanmoqda…</p></div></section>
     <section class="card"><h2>Foydalanuvchilar</h2><input class="search" type="search" id="uq" placeholder="Login yoki ism" aria-label="Foydalanuvchi qidirish"><div id="users" class="alist"></div></section></main>`;
   let t=0;$("uq").oninput=()=>{clearTimeout(t);t=setTimeout(users,300)};
   const act=(box,fn)=>{$(box).onclick=async e=>{const b=e.target.closest("button[data-x]");if(!b||b.disabled)return;const row=b.closest("[data-id]");
@@ -162,7 +162,7 @@ function admin(){
     else if(x==="block"||x==="open"){need(await sb.rpc("admin_set_blocked",{target:id,block:x==="block"}));toast(x==="block"?"Bloklandi":"Blokdan chiqarildi");users()}});
   $("users").onchange=async e=>{const s=e.target.closest("select");if(!s)return;s.disabled=true;
     try{need(await sb.rpc("admin_set_role",{target:s.closest("[data-id]").dataset.id,new_role:s.value}));s.dataset.was=s.value;toast("Rol o‘zgardi: "+ROLE[s.value])}catch(x){s.value=s.dataset.was;toast(say(x))}s.disabled=false};
-  requests();users();
+  requests();users();PLAY.adminBox();
   lib().then(()=>sb.auth.mfa.listFactors()).then(r=>{const el=$("mfaw");if(el&&r.data&&!r.data.totp.length)el.innerHTML='<a class="card warnbox" href="#profil"><b>🛡 Admin hisobini himoyalang</b><span>Profilda “Ikki bosqichli himoya”ni yoqing. Shunda parolni bilgan odam ham kira olmaydi.</span></a>'}).catch(()=>{})}
 /* ---------- admin: xabarlar, jurnal, bitta foydalanuvchi ---------- */
 let mlast=null,mturn=0;
@@ -172,7 +172,7 @@ function delMsg(box){box.addEventListener("click",async e=>{const b=e.target.clo
 async function messages(more){const n=++mturn,el=$("mlist"),btn=$("mmore");if(!more){mlast=null;el.innerHTML='<p class="hint">Yuklanmoqda…</p>'}btn.disabled=true;
   try{await lib();const l=need(await sb.rpc("admin_messages",{search:$("mq").value.trim(),before:mlast}));if(n!==mturn||!$("mlist"))return;const html=l.map(m=>msgRow(m,true)).join("");
     if(more)el.insertAdjacentHTML("beforeend",html);else el.innerHTML=html||'<p class="hint">Xabar topilmadi.</p>';if(l.length)mlast=l[l.length-1].at;btn.hidden=l.length<30}catch(e){if(n===mturn&&$("mlist"))el.innerHTML=`<p class="ferr">${say(e)}</p>`}btn.disabled=false}
-const ACT={view_user:"hisobini ko‘rdi",view_messages:"Xabarlarni ko‘rdi",delete_comment:"xabarini o‘chirdi",approve_teacher:"ustoz qilib tasdiqladi",reject_teacher:"ustozlik so‘rovini rad etdi",set_role:"rolini o‘zgartirdi",block:"blokladi",unblock:"blokdan chiqardi",reset_password:"parolini yangiladi"};
+const ACT={view_user:"hisobini ko‘rdi",view_messages:"Xabarlarni ko‘rdi",delete_comment:"xabarini o‘chirdi",approve_teacher:"ustoz qilib tasdiqladi",reject_teacher:"ustozlik so‘rovini rad etdi",set_role:"rolini o‘zgartirdi",block:"blokladi",unblock:"blokdan chiqardi",reset_password:"parolini yangiladi",premium_on:"uchun premium ochdi",premium_off:"premiumini bekor qildi",premium_no:"premium so‘rovini yopdi",premium_info:"Premium narxi matnini o‘zgartirdi"};
 async function journal(){try{await lib();const l=need(await sb.from("admin_log").select("id,admin_nick,action,target_nick,detail,at").order("id",{ascending:false}).limit(100)),el=$("alog");if(!el)return;
   el.innerHTML=l.length?l.map(r=>`<div class="arow"><div>${r.target_nick?`<b>@${esc(r.target_nick)}</b> `:""}${ACT[r.action]||esc(r.action)}${r.detail?` <small>(${esc(r.action==="set_role"&&ROLE[r.detail]||r.detail)})</small>`:""}<br><small>Admin @${esc(r.admin_nick||"?")} · ${CLS.when(r.at)}</small></div></div>`).join(""):'<p class="hint">Hali amal yo‘q.</p>'}catch(e){const el=$("alog");if(el)el.innerHTML=`<p class="ferr">${say(e)}</p>`}}
 async function user(){
@@ -184,10 +184,11 @@ async function user(){
       <section class="stats"><div class="stat"><div><b>${sum(days.filter(([d])=>d>=week))}</b><small>7 kunda javob</small></div></div><div class="stat"><div><b>${days.length}</b><small>faol kun</small></div></div><div class="stat"><div><b>${u.works.length}</b><small>topshirgan ish</small></div></div></section>
       <section class="card"><h2>Hisob</h2><dl class="facts"><dt>Holati</dt><dd>${u.blocked?CLS.chip("Bloklangan","bad"):CLS.chip("Faol","good")}</dd><dt>Ochilgan</dt><dd>${w(u.created_at)}</dd><dt>Oxirgi kirish</dt><dd>${w(u.last_sign_in_at)}</dd><dt>Oxirgi natija</dt><dd>${w(u.synced_at)}</dd><dt>Kutubxona darslari</dt><dd>${u.lessons} ta</dd><dt>Ikki bosqichli himoya</dt><dd>${u.mfa?"yoqilgan":"yoqilmagan"}</dd>
         ${u.teaches.length?`<dt>Guruhlari</dt><dd>${u.teaches.map(g=>`${esc(g.name)} (${g.members} ta o‘quvchi${g.archived?", arxiv":""})`).join("<br>")}</dd>`:""}${u.member.length?`<dt>O‘qiydigan guruhi</dt><dd>${u.member.map(g=>`${esc(g.name)}, ustoz: ${esc(g.teacher)}`).join("<br>")}</dd>`:""}</dl></section>
+      <section class="card" id="uprem"></section>
       <h2 class="h">Topshirgan ishlari <small>${u.works.length||""}</small></h2>${u.works.map(x=>`<details class="xfold"><summary>${esc(x.title)} <small>${ST[x.status]}${x.score==null?"":`: ${x.score}`}</small></summary><div class="xin"><p class="hint">${esc(x.group)} · ${w(x.sent_at)}${x.late?" · kechikkan":""}</p>${x.body.trim()?`<div class="wtext">${esc(x.body)}</div>`:""}${CLS.filesHtml(x.files)}${x.note?`<p><b>Ustoz izohi:</b> ${esc(x.note)}</p>`:""}</div></details>`).join("")||'<p class="hint">Hali ish topshirmagan.</p>'}
       <h2 class="h">Xabarlari <small>${u.comments.length||""}</small></h2><div class="msgs" id="umsg">${u.comments.map(m=>msgRow(m)).join("")||'<p class="hint">Hali xabar yozmagan.</p>'}</div>
       <p class="hint">Bu sahifani ochganingiz jurnalga yozildi. Parolni hech kim ko‘ra olmaydi, faqat yangilash mumkin.</p></main>`;
-    delMsg($("umsg"));app.querySelectorAll(".xfold").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)CLS.hydrate(d)}))}
+    PLAY.userBox(u.id,u.role);delMsg($("umsg"));app.querySelectorAll(".xfold").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)CLS.hydrate(d)}))}
   catch(e){if(location.hash===h)app.querySelector("main").innerHTML=`<p class="ferr">${say(e)}</p>`}}
 async function requests(){
   try{await lib();const r=need(await sb.from("teacher_requests").select("user_id,note,created_at,profiles(nick,name)").eq("status","pending").order("created_at").limit(50)),el=$("reqs");if(!el)return;
