@@ -939,3 +939,4 @@ body.playing{overflow:hidden}
 .plusc{grid-column:1/-1}
 body:has(.talk) #tabbar{display:none}
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}
+.seg button:disabled{opacity:.6;cursor:not-allowed}.seg button small{display:block;font-weight:500}
