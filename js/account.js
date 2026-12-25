@@ -43,7 +43,7 @@ const store=uid=>{let ver=null;return{
   async save(data){
     if(ver===null){const r=await sb.from("progress").insert({user_id:uid,data}).select("ver").single();if(r.error&&r.error.code==="23505")return false;ver=need(r).ver;return true}
     const r=need(await sb.from("progress").update({data}).eq("user_id",uid).eq("ver",ver).select("ver"));if(!r.length)return false;ver=r[0].ver;return true}}};
-function wipe(){Object.assign(S,EMPTY());local();SEEN={};put("organ-last-v1",null);RANK.forget();PLAY.forget();put(SKEY,null);put(DKEY,null)}
+function wipe(){Object.assign(S,EMPTY());local();SEEN={};put("organ-last-v1",null);RANK.forget();PLAY.forget();TALK.forget();put(SKEY,null);put(DKEY,null)}
 /* qurilmadagi natija boshqa odamniki bo‘lsa, aralashmaydi; egasiz bo‘lsa, shu hisobga qo‘shiladi */
 async function enter(uid){
   const p=need(await sb.from("profiles").select("id,nick,name,role").eq("id",uid).single()),owner=get(OWNER);
@@ -151,7 +151,7 @@ function admin(){
   if(h==="#admin-xabar"){app.innerHTML=head("Vazifalar ostidagi izohlar")+`<main class="in">${tabs}<input class="search" type="search" id="mq" placeholder="Xabardagi so‘z yoki login" aria-label="Xabar qidirish"><p class="hint">Bu ro‘yxatni ochganingiz jurnalga yoziladi.</p><div id="mlist" class="msgs"></div><button class="btn center" id="mmore" hidden>Yana ko‘rsatish</button></main>`;
     let t=0;$("mq").oninput=()=>{clearTimeout(t);t=setTimeout(()=>messages(),500)};$("mmore").onclick=()=>messages(true);delMsg($("mlist"));return messages()}
   if(h==="#admin-jurnal"){app.innerHTML=head("Admin amallari tarixi")+`<main class="in">${tabs}<section class="card"><h2>Oxirgi amallar</h2><div id="alog" class="alist"><p class="hint">Yuklanmoqda…</p></div></section></main>`;return journal()}
-  app.innerHTML=head("Ustozlar va foydalanuvchilar")+`<main class="in">${tabs}<div id="mfaw"></div><section class="card" id="prem"><h2>Premium so‘rovlari</h2><p class="hint">Yuklanmoqda…</p></section><section class="card"><h2>Ustoz so‘rovlari</h2><div id="reqs" class="alist"><p class="hint">Yuklanmoqda…</p></div></section>
+  app.innerHTML=head("Ustozlar va foydalanuvchilar")+`<main class="in">${tabs}<div id="mfaw"></div><section class="card" id="prem"><h2>Premium so‘rovlari</h2><p class="hint">Yuklanmoqda…</p></section><section class="card" id="aibox"></section><section class="card"><h2>Ustoz so‘rovlari</h2><div id="reqs" class="alist"><p class="hint">Yuklanmoqda…</p></div></section>
     <section class="card"><h2>Foydalanuvchilar</h2><input class="search" type="search" id="uq" placeholder="Login yoki ism" aria-label="Foydalanuvchi qidirish"><div id="users" class="alist"></div></section></main>`;
   let t=0;$("uq").oninput=()=>{clearTimeout(t);t=setTimeout(users,300)};
   const act=(box,fn)=>{$(box).onclick=async e=>{const b=e.target.closest("button[data-x]");if(!b||b.disabled)return;const row=b.closest("[data-id]");
@@ -162,7 +162,7 @@ function admin(){
     else if(x==="block"||x==="open"){need(await sb.rpc("admin_set_blocked",{target:id,block:x==="block"}));toast(x==="block"?"Bloklandi":"Blokdan chiqarildi");users()}});
   $("users").onchange=async e=>{const s=e.target.closest("select");if(!s)return;s.disabled=true;
     try{need(await sb.rpc("admin_set_role",{target:s.closest("[data-id]").dataset.id,new_role:s.value}));s.dataset.was=s.value;toast("Rol o‘zgardi: "+ROLE[s.value])}catch(x){s.value=s.dataset.was;toast(say(x))}s.disabled=false};
-  requests();users();PLAY.adminBox();
+  requests();users();PLAY.adminBox();TALK.admin();
   lib().then(()=>sb.auth.mfa.listFactors()).then(r=>{const el=$("mfaw");if(el&&r.data&&!r.data.totp.length)el.innerHTML='<a class="card warnbox" href="#profil"><b>Admin hisobini himoyalang</b><span>Profilda “Ikki bosqichli himoya”ni yoqing. Shunda parolni bilgan odam ham kira olmaydi.</span></a>'}).catch(()=>{})}
 /* ---------- admin: xabarlar, jurnal, bitta foydalanuvchi ---------- */
 let mlast=null,mturn=0;
@@ -172,7 +172,7 @@ function delMsg(box){box.addEventListener("click",async e=>{const b=e.target.clo
 async function messages(more){const n=++mturn,el=$("mlist"),btn=$("mmore");if(!more){mlast=null;el.innerHTML='<p class="hint">Yuklanmoqda…</p>'}btn.disabled=true;
   try{await lib();const l=need(await sb.rpc("admin_messages",{search:$("mq").value.trim(),before:mlast}));if(n!==mturn||!$("mlist"))return;const html=l.map(m=>msgRow(m,true)).join("");
     if(more)el.insertAdjacentHTML("beforeend",html);else el.innerHTML=html||'<p class="hint">Xabar topilmadi.</p>';if(l.length)mlast=l[l.length-1].at;btn.hidden=l.length<30}catch(e){if(n===mturn&&$("mlist"))el.innerHTML=`<p class="ferr">${say(e)}</p>`}btn.disabled=false}
-const ACT={view_user:"hisobini ko‘rdi",view_messages:"Xabarlarni ko‘rdi",delete_comment:"xabarini o‘chirdi",approve_teacher:"ustoz qilib tasdiqladi",reject_teacher:"ustozlik so‘rovini rad etdi",set_role:"rolini o‘zgartirdi",block:"blokladi",unblock:"blokdan chiqardi",reset_password:"parolini yangiladi",premium_on:"uchun premium ochdi",premium_off:"premiumini bekor qildi",premium_no:"premium so‘rovini yopdi",premium_info:"Premium narxi matnini o‘zgartirdi"};
+const ACT={view_user:"hisobini ko‘rdi",view_messages:"Xabarlarni ko‘rdi",delete_comment:"xabarini o‘chirdi",approve_teacher:"ustoz qilib tasdiqladi",reject_teacher:"ustozlik so‘rovini rad etdi",set_role:"rolini o‘zgartirdi",block:"blokladi",unblock:"blokdan chiqardi",reset_password:"parolini yangiladi",premium_on:"uchun premium ochdi",premium_off:"premiumini bekor qildi",premium_no:"premium so‘rovini yopdi",plus_on:"uchun Premium Plus ochdi",plus_off:"Premium Plus’ini bekor qildi",ai_on:"AI suhbatni yoqdi",ai_off:"AI suhbatni o‘chirdi",premium_info:"Premium narxi matnini o‘zgartirdi"};
 async function journal(){try{await lib();const l=need(await sb.from("admin_log").select("id,admin_nick,action,target_nick,detail,at").order("id",{ascending:false}).limit(100)),el=$("alog");if(!el)return;
   el.innerHTML=l.length?l.map(r=>`<div class="arow"><div>${r.target_nick?`<b>@${esc(r.target_nick)}</b> `:""}${ACT[r.action]||esc(r.action)}${r.detail?` <small>(${esc(r.action==="set_role"&&ROLE[r.detail]||r.detail)})</small>`:""}<br><small>Admin @${esc(r.admin_nick||"?")} · ${CLS.when(r.at)}</small></div></div>`).join(""):'<p class="hint">Hali amal yo‘q.</p>'}catch(e){const el=$("alog");if(el)el.innerHTML=`<p class="ferr">${say(e)}</p>`}}
 async function user(){

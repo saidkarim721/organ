@@ -41,7 +41,7 @@ const soon='<span class="soon">Tez orada</span>';
 const tools=html=>isAdmin()?`<div class="admin-tools">${html}</div>`:"";
 const box=(html)=>`<div class="panel pop">${html}</div>`;
 function nav(){
-  let el=$("tabbar");const at=page==="home"||page==="rating"?"home":["library","part","stats","weak","premium"].includes(page)?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
+  let el=$("tabbar");const at=page==="home"||page==="rating"||page==="talk"?"home":["library","part","stats","weak","premium"].includes(page)?"lib":page==="tasks"||page==="group"?"task":["login","signup","profile","admin","user"].includes(page)?"me":"";
   document.body.classList.toggle("hastab",!!at);
   if(!el){el=document.createElement("nav");el.id="tabbar";el.setAttribute("aria-label","Asosiy menyu");
     el.innerHTML=[["home","#home","Bosh sahifa"],["lib","#kutubxona","Kutubxona"],["task","#vazifalar","Vazifalar"],["me","#profil","Profil"]].map(([k,h,n])=>`<a href="${h}" data-t="${k}">${svg(k)}<span>${n}</span></a>`).join("");document.body.append(el)}

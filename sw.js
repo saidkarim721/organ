@@ -1,7 +1,7 @@
 /* Internetsiz ishlash. Avval internetdagi yangi fayl olinadi, bo‘lmasa saqlangan nusxa ochiladi.
    Shuning uchun har push’da bu faylni o‘zgartirish shart emas. Yangi fayl qo‘shsangiz, FILES ga yozing. */
 const CACHE="organ-v1";
-const FILES=["./","css/style.css","css/scene.css","js/vocab.js","js/ex.js","js/lessons.js","js/grammar.js","js/gen.js","js/vgen.js","js/fx.js","js/account.js","js/catalog.js","js/covers.js","js/scene.js","js/course.js","js/library.js","js/class.js","js/rating.js","js/play.js","js/vendor/supabase.js","js/app.js","manifest.webmanifest","icons/icon-192.png"];
+const FILES=["./","css/style.css","css/scene.css","js/vocab.js","js/ex.js","js/lessons.js","js/grammar.js","js/gen.js","js/vgen.js","js/fx.js","js/account.js","js/catalog.js","js/covers.js","js/scene.js","js/course.js","js/library.js","js/class.js","js/rating.js","js/play.js","js/talk.js","js/vendor/supabase.js","js/app.js","manifest.webmanifest","icons/icon-192.png"];
 const FONTS="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap";
 const isFont=u=>u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com";
 

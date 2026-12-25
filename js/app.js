@@ -303,11 +303,11 @@ function renderHome(quiet){
       <div class="stat"><div id="hweek"><b>${all.n?all.p+"%":"–"}</b><small>aniqlik</small></div></div>
     </section>`:`<ol class="steps3"><li style="--i:0"><span>1</span><b>Kitob tanlang</b><small>O‘z darajangizga mosini</small></li><li style="--i:1"><span>2</span><b>Mashq qiling</b><small>Xatoingiz tushuntiriladi</small></li><li style="--i:2"><span>3</span><b>Bellashing</b><small>Guruhingiz reytingida</small></li></ol>`}
     ${staff?"":PLAY.homeBox()}
-    <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="hrank"></div><div id="hprem"></div></div>
+    <div class="hcards">${me?`<a class="hcard u" style="--h:214" href="#vazifalar"><span><b>Vazifalar</b><small id="htodo">${todoText(wait,staff)}</small></span><span class="arr" aria-hidden="true">›</span></a>`:""}<div id="htalk"></div><div id="hrank"></div><div id="hprem"></div></div>
     ${staff?"":PLAY.homeGames()}
     <div class="foot"><span id="sync">${sync.text()}</span></div>
   </main></div>`;
-  if(quiet)SCENE.mount(true);showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home();if(!staff)PLAY.homePremium()}
+  if(quiet)SCENE.mount(true);showInstall();if(!quiet)app.querySelectorAll("[data-n]").forEach(el=>FX.count(el,+el.dataset.n,""));RANK.home();TALK.home();if(!staff)PLAY.homePremium()}
 const todoText=(n,staff)=>n?staff?`${n} ta ish tekshirishni kutyapti`:`${n} ta vazifa kutyapti`:staff?"Guruhlar va topshirilgan ishlar":"Ustozingiz bergan ishlar";
 
 /* ---------- Destination B1 sahifasi: kutubxonadagi kitoblardan biri ---------- */
@@ -967,7 +967,7 @@ if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol!=="fi
 /* ---------- boshqaruv ---------- */
 const reset=()=>{quiz=null;typ=null;M=null;X=null;combo=0;newBatch()};
 function route(){
-  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();CLS.leave();PLAY.leave();
+  clearTimeout(timer);clearInterval(clock);flying=false;LIB.leave();CLS.leave();PLAY.leave();TALK.leave();
   const h=location.hash,r=parse(),soft=same(r);
   if(r&&!r.mode){r.mode=r.u==="gram"?"ex":isG(r.u)?(S.read[r.u]?"ex":"learn"):r.u!=="all"&&!S.read[r.u]?"learn":S.mode;history.replaceState(null,"","#unit-"+r.u+"/"+r.mode)}
   track();
@@ -979,8 +979,8 @@ function route(){
     reset();applyMode(r);renderUnit();
   }else{
     pending=null;
-    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||RANK.page(h)||PLAY.page(h)||"home";
-    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(PLAY.owns(page))PLAY.render();else if(page!=="home")ACC.render(page);else renderHome();
+    unit=null;X=null;page=h==="#tahlil"?"stats":h==="#xatolar"?"weak":ACC.page(h)||LIB.page(h)||CLS.page(h)||RANK.page(h)||PLAY.page(h)||TALK.page(h)||"home";
+    if(page==="stats")renderStats();else if(page==="weak")renderWeak();else if(LIB.owns(page))LIB.render(page);else if(CLS.owns(page))CLS.render(page);else if(RANK.owns(page))RANK.render(page);else if(PLAY.owns(page))PLAY.render();else if(TALK.owns(page))TALK.render();else if(page!=="home")ACC.render(page);else renderHome();
     if(h===COURSE){const ico=app.querySelector(`.urow[data-u="${lastUnit}"] .ico`);if(ico)ico.style.viewTransitionName="uico"}
   }
   LIB.nav();SCENE.after();window.scrollTo(0,0);
