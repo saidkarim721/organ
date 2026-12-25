@@ -24,14 +24,17 @@ const homeGames=()=>`<div class="uhd"><h2 class="h">Tez o‘yinlar</h2></div><se
   <a href="#unit-all/test">${SCENE.target()}<b>So‘z ovi</b><small>Tarjimasini toping</small></a>
   <a href="#unit-all/write">${SCENE.keycap()}<b>Kim xatosiz?</b><small>Inglizchasini yozing</small></a></section>`;
 async function homePremium(){const el=$("hprem");if(!el||!ACC.me())return;await status();if($("hprem")!==el||!st.ok||premiumOn())return;
-  el.innerHTML='<a class="hcard goldc u" style="--h:44" href="#premium"><span><b>Premium</b><small>Har mavzuda to‘liq mashq va test</small></span><span class="arr" aria-hidden="true">›</span></a>'}
+  const q=kunlik();el.innerHTML=`<a class="hcard goldc u" style="--h:44" href="#premium"><span><b>Premium</b><small>${q?q.left?`Bugun yana ${q.left} ta premium mashq tekin`:"Bugungi tekin mashqlar tugadi":"Har mavzuda to‘liq mashq va test"}</small></span>${q?pips(q):""}<span class="arr" aria-hidden="true">›</span></a>`}
 function lucky(){const us=cat0().filter(u=>u.ready);if(!ACC.me()||!us.length)return go("#unit-"+pickOne(ALL)+"/ex");go("#dars-"+pickOne(us).id)}
 const pickOne=l=>l[Math.floor(Math.random()*l.length)],cat0=()=>LIB.units();
 
 /* ---------- premium holati ---------- */
-let st={ok:false},who="",at=0;
+let st={ok:false},who="",at=0,perDay=null;/* st.q: {limit,left}. 6-limit.sql hali ishlatilmagan bo‘lsa yo‘q */
+const quotaOf=async sb=>{const r=await sb.rpc("premium_left",{});return r.error?null:r.data};
+const kunlik=()=>!premiumOn()&&st.q&&st.q.limit?st.q:null;
+const pips=q=>`<span class="pips" role="img" aria-label="Bugun qoldi: ${q.left} / ${q.limit}">${Array.from({length:q.limit},(_,i)=>`<i ${i<q.left?"":'class="off"'}></i>`).join("")}</span>`;
 async function status(force){const m=ACC.me();if(!m){st={ok:false};who="";return st}if(!force&&who===m.id&&Date.now()-at<60000)return st;
-  try{const sb=await ACC.lib(),r=need(await sb.from("premium").select("until,asked_at").eq("user_id",m.id).maybeSingle());if(ACC.me()!==m&&(ACC.me()||{}).id!==m.id)return st;st={ok:true,...(r||{})};who=m.id;at=Date.now()}catch(e){if(who!==m.id)st={ok:false}}return st}
+  try{const sb=await ACC.lib(),[r,q]=await Promise.all([sb.from("premium").select("until,asked_at").eq("user_id",m.id).maybeSingle().then(need),quotaOf(sb)]);if(ACC.me()!==m&&(ACC.me()||{}).id!==m.id)return st;st={ok:true,...(r||{}),q};who=m.id;at=Date.now()}catch(e){if(who!==m.id)st={ok:false}}return st}
 const dmy=x=>new Date(x).toLocaleDateString("ru-RU");
 const PL=[[1,"1 oy"],[3,"3 oy"],[12,"1 yil"]],OFFER=[29000,69000,199000];let plan=1,pinfo="",redraw=null;
 const som=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"\u00a0"),TG=/^[A-Za-z]\w{3,31}$/;
@@ -46,9 +49,9 @@ async function page(){
     const act=!m?'<a class="btn signal" href="#royxat">Bepul hisob ochish</a><p class="hint">Avval hisob oching, keyin premium so‘raysiz.</p>':staff?'<p class="hint">Ustoz va adminga hamma mashq ochiq.</p>':!buy?'<a class="btn signal" href="#kutubxona">Mashqlarga o‘tish</a>':asked?`<p><b>So‘rovingiz yuborilgan.</b>${o?"":" Admin tasdiqlagach, hamma mashq ochiladi."}</p>${pay}${o&&o.tg?`<a class="btn signal" target="_blank" rel="noopener" href="https://t.me/${o.tg}?text=${encodeURIComponent(`Salom! O‘rgan premium: ${name}, ${sum}. Nikim: ${m.nick}`)}">Telegramda yozish</a>`:""}`:`<button class="btn signal" data-pl="ask">${on?"Uzaytirish":"Premium so‘rash"}</button>${o?'<p class="hint">Pul o‘zi yechilmaydi. To‘lov yo‘li keyingi qadamda chiqadi.</p>':""}`;
     app.innerHTML=LIB.top("Premium","Har mavzuning to‘liq mashqi",["#home","Bosh sahifa"],232)+`<main class="in"><section class="panel pop goldp"><h2>${on?"Sizga hammasi ochiq":"To‘liq mashqlarni oching"}</h2>${till}${tiles}${act}
       ${buy&&pinfo&&(!o||o.note)?`<div class="pinfo">${LIB.fmt(o?o.note:pinfo)}</div>`:""}${buy?'<p class="hint">Yoshingiz 18 dan kichik bo‘lsa, to‘lovni ota-onangiz bilan qiling.</p>':""}
-      <div class="cmp"><div><b>Tekin</b><ul><li>Destination B1 to‘liq</li><li>Har mavzuda boshlang‘ich mashq</li><li>Guruh, vazifa va reyting</li></ul></div><div class="gold"><b>Premium</b><ul><li>17 000 dan ortiq qo‘shimcha savol</li><li>Yakuniy test va eshitib yozish</li><li>IELTS Listening, Writing, Speaking</li></ul></div></div>
+      <div class="cmp"><div><b>Tekin</b><ul><li>Destination B1 to‘liq</li><li>Har mavzuda boshlang‘ich mashq</li>${perDay?`<li>Kuniga ${perDay} ta premium mashq</li>`:""}<li>Guruh, vazifa va reyting</li></ul></div><div class="gold"><b>Premium</b><ul>${perDay?"<li>Hamma mashq cheklovsiz</li>":""}<li>17 000 dan ortiq qo‘shimcha savol</li><li>Yakuniy test va eshitib yozish</li><li>IELTS Listening, Writing, Speaking</li></ul></div></div>
       <details class="xfold"><summary>Premiumda aynan nima bor?</summary><div class="xin"><ul class="pin">${INSIDE.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join("")}</ul><p class="hint">Mashqlarni O‘rgan tuzgan, ular kitob matni emas.</p></div></details></section></main>`};
-  redraw=()=>{if(location.hash===hash)draw()};draw();await status(true);redraw();try{const sb=await ACC.lib(),r=need(await sb.from("settings").select("value").eq("key","premium_info").maybeSingle());pinfo=r?r.value:""}catch(e){}if(location.hash===hash)draw()}
+  redraw=()=>{if(location.hash===hash)draw()};draw();await status(true);redraw();try{const sb=await ACC.lib(),r=need(await sb.from("settings").select("value").eq("key","premium_info").maybeSingle());pinfo=r?r.value:"";const d=await sb.rpc("premium_limit",{});perDay=d.error?null:d.data}catch(e){}if(location.hash===hash)draw()}
 const payForm=v=>{const o=offer(v)||{p:OFFER,tg:"",card:"",own:"",note:v||""};
   return `<details class="xfold" ${v?"":"open"}><summary>Narx va to‘lov${v?"":" (hali saqlanmagan)"}</summary><form class="xin" id="payf"><div class="plans">${PL.map(([n,t],i)=>`<label class="field"><span>${t}, so‘m</span><input id="pp${i}" inputmode="numeric" maxlength="11" required value="${som(o.p[i])}"></label>`).join("")}</div>
     <label class="field"><span>Telegram nikingiz</span><input id="ptg" required maxlength="50" autocapitalize="off" spellcheck="false" placeholder="@nik" value="${o.tg?"@"+o.tg:""}"><small>O‘quvchi chekni shu yerga yuboradi</small></label>
@@ -61,7 +64,14 @@ async function savePay(f){const p=[0,1,2].map(i=>+$("pp"+i).value.replace(/\D/g,
   const b=f.querySelector("button");b.disabled=true;try{const sb=await ACC.lib();need(await sb.rpc("admin_premium_info",{info:JSON.stringify({p,tg,card,own:$("pown").value.trim(),note:$("pnote").value.trim()})}));toast("Saqlandi")}catch(x){toast(say(x))}b.disabled=false}
 async function ask(b){b.disabled=true;try{const sb=await ACC.lib();need(await sb.rpc("request_premium",{}));toast("So‘rov yuborildi");await status(true);page()}catch(e){toast(say(e));b.disabled=false}}
 /* yopiq dars o‘rnida */
-const locked=(l,free)=>`<div class="panel pop goldp"><h2>${esc(l.title)}</h2><p>${l.n?`Bu premium mashq: ${l.n} ta savol.`:"Bu premium topshiriq."} Shu mavzuning boshlang‘ich mashqi tekin.</p><a class="btn signal" href="#premium">Premium haqida</a>${free?`<a class="btn" href="${free}">Tekin mashq</a>`:""}</div>`;
+const what=l=>l.n?`Bu premium mashq: ${l.n} ta savol.`:"Bu premium topshiriq.";
+const locked=(l,free)=>{const q=kunlik();if(!q)return shutBox(l,free);
+  return q.left?`<div class="panel pop goldp"><h2>${esc(l.title)}</h2><p>${what(l)}</p><p class="quota">${pips(q)}<b>Bugun yana ${q.left} ta mashq ochsangiz bo‘ladi</b></p><button class="btn signal" data-pl="unlock" data-id="${l.id}">Mashqni ochish</button><p class="hint">Ochilgan mashq kun oxirigacha sizniki. Premiumda hammasi cheklovsiz.</p></div>`
+    :`<div class="panel pop goldp"><h2>Bugungi ${q.limit} ta mashq tugadi</h2><p class="quota">${pips(q)}<b>Ertaga yana ${q.limit} ta ochiladi</b></p><p>Hisob har kuni soat 00:00 da (Toshkent vaqti) yangilanadi.</p>${free?`<a class="btn signal" href="${free}">Tekin mashq</a><a class="btn" href="#premium">Cheklovsiz ochish</a>`:'<a class="btn signal" href="#premium">Cheklovsiz ochish</a>'}</div>`};
+async function unlock(b){b.disabled=true;const id=b.dataset.id;try{const sb=await ACC.lib(),q=need(await sb.rpc("unlock_lesson",{target:id}));st.q=q;LIB.opened(id)}
+  catch(e){if(/daily_limit/.test(e.message)&&st.q){st.q.left=0;navigate();return}toast(say(e));b.disabled=false}}
+const left=l=>{const q=l.access==="premium"&&kunlik();return q?`<p class="quota small">${pips(q)}<span>${q.left?`Bu mashq bugun ochiq. Yana ${q.left} ta ochishingiz mumkin`:"Bu mashq bugun ochiq. Bugungi boshqa mashqlar tugadi"}</span></p>`:""};
+const shutBox=(l,free)=>`<div class="panel pop goldp"><h2>${esc(l.title)}</h2><p>${what(l)} Shu mavzuning boshlang‘ich mashqi tekin.</p><a class="btn signal" href="#premium">Premium haqida</a>${free?`<a class="btn" href="${free}">Tekin mashq</a>`:""}</div>`;
 
 /* ---------- dars sahifasidagi kirish oynasi ---------- */
 const script=l=>{const m=(l.body||"").match(/^([\s\S]*?)\n?\[\[audio\]\]\n([\s\S]*)$/);return m?{tip:m[1],text:m[2]}:null};
@@ -165,10 +175,10 @@ async function grant(b){if(b.dataset.ask&&!ACC.twice(b,b.dataset.ask))return;con
   try{const sb=await ACC.lib(),d=need(await sb.rpc("admin_set_premium",{target:id,months:m}));toast(m>0?`Premium ${dmy(d)} gacha ochildi`:m?"So‘rov yopildi":"Premium bekor qilindi");if($("prem"))adminBox();else userBox(id,"student")}catch(e){toast(say(e));row.querySelectorAll("button").forEach(x=>{x.disabled=false})}}
 
 document.getElementById("app").addEventListener("click",async e=>{const b=e.target.closest("[data-pl]");if(!b||b.disabled)return;const a=b.dataset.pl;
-  if(a==="start")LIB.play(b);else if(a==="lucky")lucky();else if(a==="ask")ask(b);else if(a==="talk")talk(b);else if(a==="grant")grant(b);
+  if(a==="start")LIB.play(b);else if(a==="lucky")lucky();else if(a==="ask")ask(b);else if(a==="unlock")unlock(b);else if(a==="talk")talk(b);else if(a==="grant")grant(b);
   else if(a==="copy"){try{await navigator.clipboard.writeText($("pad").value);toast("Nusxa olindi")}catch(x){$("pad").select();toast("Matn belgilandi, nusxa oling")}}
   else if(a==="plan"){plan=+b.dataset.i;redraw();const n=document.querySelector(`[data-pl="plan"][data-i="${plan}"]`);if(n)n.focus()}
   else if(a==="card"){const c=offer(pinfo).card;try{await navigator.clipboard.writeText(c);toast("Karta raqami nusxalandi")}catch(x){toast(card4(c))}}});
 document.getElementById("app").addEventListener("submit",e=>{if(e.target.id==="payf"){e.preventDefault();savePay(e.target)}});
 return{page:h=>h==="#premium"?"premium":null,owns:p=>p==="premium",render:page,leave(){close();hush();if(tick){clearInterval(tick);tick=null}},forget(){st={ok:false};who="";try{localStorage.removeItem(DOING);localStorage.removeItem(NOTE)}catch(e){}},
-  start,intro,script,locked,extra,bind,did,homeBox,homeGames,homePremium,status,premiumOn,adminBox,userBox}})();
+  start,intro,script,locked,left,extra,bind,did,homeBox,homeGames,homePremium,status,premiumOn,adminBox,userBox}})();

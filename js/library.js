@@ -128,8 +128,10 @@ async function lessonPage(){
     if(want&&(p.sections||[]).includes(want)&&!L.list.some(l=>l.kind===want)){shell(tabsOf(ordered,p.sections,want,uid),none);return}
     const pick=ordered.find(l=>l.id===want||l.kind===want)||ordered[0];
     const k=ordered.indexOf(pick),after=ordered[k+1],nextUp=after?{h:"#dars-"+uid+"/"+after.id,t:"Keyingisi: "+after.title}:nx?{h:"#dars-"+nx.id,t:"Keyingisi: "+nx.title}:{h:"#qism-"+p.id,t:"Bo‘limlar ro‘yxati"};
+    if(ACC.me().role==="student"&&pick.access==="premium"){await PLAY.status();if(location.hash!==hash)return}
     if(pick.open===false){visit("#dars-"+uid,u.title,full(p));const fr=ordered.find(l=>l.open);shell(tabsOf(ordered,p.sections||[],pick.id,uid),PLAY.locked(pick,fr?"#dars-"+uid+"/"+fr.id:""));return}
-    const [les,ex]=await Promise.all([sb.from("lessons").select("*").eq("id",pick.id).single().then(need),sb.from("exercises").select("id,note,prompt,options,sort").eq("lesson_id",pick.id).order("sort").then(need)]);await loadResults();
+    const [les,ex]=await Promise.all([sb.from("lessons").select("*").eq("id",pick.id).single().then(need),sb.from("exercises").select("id,note,prompt,options,sort").eq("lesson_id",pick.id).order("sort").then(need)]).catch(e=>{if(pick.access==="premium"&&(e.code==="PGRST116"||/0 rows/.test(e.message)))return[];throw e});
+    if(!les){if(location.hash!==hash)return;pick.open=false;await PLAY.status(true);if(location.hash===hash)lessonPage();return}await loadResults();
     if(location.hash!==hash)return;visit("#dars-"+uid,u.title,full(p));
     const qs=ex.filter(e=>!e.note),dr=(read(DRAFT)||{})[pick.id]||{};
     Object.assign(L,{les,ex,qs,val:Object.fromEntries(qs.map(q=>[q.id,dr[q.id]||""])),res:null,keys:null,tab:"text",hue,next:nx,nextUp,sure:false});
@@ -148,7 +150,7 @@ const wordsOf=t=>t.split("\n").map(x=>x.match(/^\s*(.+?)\s*(?:=|\s[-–—]\s)\s
 /* tayyor mashqlar savolma-savol o‘ynaladi, ustoz yuklagan darslar esa ro‘yxat ko‘rinishida qoladi */
 const isPlay=()=>!!L.les.access&&L.les.access!=="group";
 function playBody(edit){const {les,qs}=L,s=PLAY.script(les),t=les.kind==="words"&&les.body?wordCards():s?`<div class="ltext">${fmt(s.tip)}</div>`:les.body?`<div class="ltext">${fmt(les.body)}</div>`:"";
-  return edit+`<div class="single">${t}${qs.length?PLAY.intro(qs.length,results[les.id]):PLAY.extra(les)}</div>`+(qs.length?"":`<div class="row-btns"><a class="btn" href="${L.nextUp.h}">${esc(L.nextUp.t)}</a></div>`)+'<p class="hint own">Bu mashqni O‘rgan tuzgan, u kitob matni emas.</p>'}
+  return edit+PLAY.left(les)+`<div class="single">${t}${qs.length?PLAY.intro(qs.length,results[les.id]):PLAY.extra(les)}</div>`+(qs.length?"":`<div class="row-btns"><a class="btn" href="${L.nextUp.h}">${esc(L.nextUp.t)}</a></div>`)+'<p class="hint own">Bu mashqni O‘rgan tuzgan, u kitob matni emas.</p>'}
 function play(b){const x=L;PLAY.start({les:x.les,qs:x.qs,hue:x.hue,next:x.nextUp,done:r=>{results[x.les.id]={best:r.best,total:r.total};if(L===x&&$("lview")){$("lview").innerHTML=body();bindLesson()}}},b)}
 const mark=q=>L.res?L.res.ok[q.id]?"ok":"no":"";
 function body(){
@@ -339,5 +341,5 @@ document.getElementById("app").addEventListener("click",async e=>{
   else if(a==="dellesson")deleteLesson(b)});
 
 const PG={library,part:partPage,lesson:lessonPage,edit:editor};
-return{coverOf,page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
+return{coverOf,opened(id){const l=L&&L.list.find(x=>x.id===id);if(l)l.open=true;navigate()},page:h=>h==="#kutubxona"||h.startsWith("#kutubxona/")?"library":h.startsWith("#qism-")?"part":h.startsWith("#dars-")?"lesson":h.startsWith("#tahrir-")?"edit":null,render:p=>PG[p](),owns:p=>p in PG,
   nav,leave(){stopAudio();const d=$("ldlg");if(d&&d.open)d.close()},forget(){L=null;results={};COURSE_UI.reset();resFor=""},top,box,row,svg,dot,load,play,units:()=>cat.units,covers,parts,unitsFor,partOf,linkName,parseBulk,fmt,wordsOf}})();
