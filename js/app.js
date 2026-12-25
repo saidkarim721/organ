@@ -52,7 +52,9 @@ const isG=u=>u==="gram"||u in GR;
 const nameOf=u=>u==="all"?"Aralash so‘zlar":u==="gram"?"Aralash grammatika":isG(u)?GR[u].name:UNITS[u].name;
 const uzOf=u=>isG(u)?GR[u].uz:META[u][0];
 const stageOf=u=>Math.ceil(u/3);
-const hue=u=>u==="all"||u==="gram"?222:META[stageOf(u)*3][1];
+const hue=u=>u==="all"||u==="gram"?222:COVERS.hue("destination-b1");
+/* hamma kitobda bir xil yoziladi: “Unit 1 · Present time” */
+const unitName=u=>typeof u==="number"?`Unit ${u} · ${nameOf(u)}`:nameOf(u),brief=(s,n=28)=>s.length>n?s.slice(0,n-2).trim()+"…":s;
 
 
 /* ---------- ma'lumot ---------- */
@@ -266,20 +268,20 @@ const soundBtn=()=>`<button class="btn icon" data-a="sound" aria-label="${S.soun
 /* ---------- bosh sahifa ---------- */
 const VIEWS=[["path","Tartib bilan"],["gram","Grammatika"],["vocab","So‘zlar"]];
 const unitRow=(u,i=0)=>{const p=prog(u),a=totals(x=>x===u);
-  return `<a class="urow u ${p>=100?"full":""}" style="--h:${hue(u)};--i:${i}" href="#unit-${u}" data-u="${u}">${icon(u)}<span class="ut"><b><em>${u}</em> ${nameOf(u)}</b><small>${isG(u)?"Grammatika":"So‘zlar"} · ${uzOf(u)}${a.n?` · aniqlik ${a.p}%`:""}</small><span class="meter"><i style="width:${p}%"></i></span></span><span class="go2" aria-hidden="true">${p>=100?TICK:"›"}</span></a>`};
+  return `<a class="urow u ${p>=100?"full":""}" style="--h:${hue(u)};--i:${i}" href="#unit-${u}" data-u="${u}">${icon(u)}<span class="ut"><b><em>Unit ${u}</em> · ${nameOf(u)}</b><small>${isG(u)?"Grammatika":"So‘zlar"} · ${uzOf(u)}${a.n?` · aniqlik ${a.p}%`:""}</small><span class="meter"><i style="width:${p}%"></i></span></span><span class="go2" aria-hidden="true">${p>=100?TICK:"›"}</span></a>`};
 function drawPath(){
   const v=S.view||"path",el=$("path"),now=stageOf(nextUnit());
   document.querySelectorAll("[data-a=view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
   el.className=v==="path"?"path":"flat";
   if(v!=="path"){el.innerHTML=(v==="gram"?GORDER:ORDER).map((u,i)=>unitRow(u,Math.min(i,10))).join("");return}
   el.innerHTML=ORDER.map((u3,i)=>{const n=i+1,us=ALL.filter(u=>stageOf(u)===n),p=us.reduce((s,u)=>s+prog(u),0)/us.length;
-    return `<details class="stage u ${n===now?"now":""} ${p>=100?"full":""}" id="st${n}" style="--h:${hue(u3)};--i:${Math.min(i,10)}" ${n===now?"open":""}><summary><span class="node" style="--p:${p}"><b>${n}</b></span><span class="ut"><b>${UNITS[u3].name}</b><small>Unit ${us[0]}–${us[us.length-1]} · ${us.filter(isG).map(u=>GR[u].g).join(", ")} · ${Math.round(p)}%</small></span></summary><div class="srows">${us.map(unitRow).join("")}</div></details>`}).join("");
+    return `<details class="stage u ${n===now?"now":""} ${p>=100?"full":""}" id="st${n}" style="--h:${hue(u3)};--i:${Math.min(i,10)}" ${n===now?"open":""}><summary><span class="node" style="--p:${p}"><b>${n}</b></span><span class="ut"><b>Unit ${us[0]}–${us[us.length-1]}</b><small class="one">${Math.round(p)}% · ${us.map(nameOf).join(", ")}</small></span></summary><div class="srows">${us.map(unitRow).join("")}</div></details>`}).join("");
 }
 /* oxirgi ochilgan dars: bosh sahifadagi “Davom etish” */
 const LAST="organ-last-v1",visit=(h,t,s)=>{try{localStorage.setItem(LAST,JSON.stringify({h,t,s}))}catch(e){}};
 function resume(){let l=null;try{l=JSON.parse(localStorage.getItem(LAST))}catch(e){}
-  if(l&&!l.h.startsWith("#unit-"))return l;if(!l&&!totals().n&&!Object.keys(S.read).length&&!Object.keys(S.known).length)return null;
-  const n=nextUnit();return{h:"#unit-"+n+(n===S.last?"/"+(isG(n)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):""),t:`Unit ${n}: ${nameOf(n)}`,s:"Destination B1"}}
+  if(l&&!l.h.startsWith("#unit-"))return{...l,t:LIB.nameAt(l.h)||l.t};if(!l&&!totals().n&&!Object.keys(S.read).length&&!Object.keys(S.known).length)return null;
+  const n=nextUnit();return{h:"#unit-"+n+(n===S.last?"/"+(isG(n)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):""),t:unitName(n),s:"Destination B1"}}
 /* ochiq turgan bosh sahifa yoki kitob sahifasini joyida yangilaydi */
 function redraw(){if(unit!==null)return false;if(page==="home")renderHome(true);else if(page==="part"&&location.hash===COURSE)renderCourse(true);else return false;return true}
 /* tartib bo‘yicha birinchi tugallanmagan unit, avval oxirgi ochilgani */
@@ -315,14 +317,14 @@ function renderCourse(quiet,extra=courseTools){courseTools=extra;
   const total=WORDS.filter(learned).length,next=nextUnit(),nm=next===S.last?"/"+(isG(next)&&!["learn","ex","list"].includes(S.mode)?"learn":S.mode):"";
   const all=totals(),miss=missList().length,gdone=GORDER.filter(u=>prog(u)>=100).length;
   app.innerHTML=`<div class="${quiet?"quiet":""}"><header class="hero course u" style="--h:${COVERS.hue("destination-b1")}"><div class="in">
-    <div class="brand"><a class="btn ghost small" href="#kutubxona">← Kutubxona</a><div><span class="count">${total} / ${WORDS.length} so‘z</span>${soundBtn()}${ACC.badge()}</div></div>
+    <div class="brand"><a class="btn ghost small" href="#kutubxona">← Kutubxona</a><div><span class="count">${ALL.filter(u=>prog(u)>=100).length} / ${ALL.length} unit</span>${soundBtn()}${ACC.badge()}</div></div>
     <div class="htop">${SCENE.book("destination-b1","Destination B1","lg")}<div class="htx"><h1>Destination B1</h1>
     <p>${ALL.length} ta unit: ${GORDER.length} ta grammatika va ${ORDER.length} ta lug‘at. Qisqa dars, keyin mashq. Javobingiz darhol tekshiriladi, xatolaringiz tushuntiriladi.</p></div></div>
-    <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal" href="#unit-${next}${nm}">Davom etish: Unit ${next}</a>`:'<button class="btn signal" data-a="first">Boshlash: Unit 1</button>'}</div>
+    <div class="cta">${total||all.n||Object.keys(S.read).length?`<a class="btn signal" href="#unit-${next}${nm}">Davom etish: ${brief(unitName(next))}</a>`:`<button class="btn signal" data-a="first">Boshlash: ${brief(unitName(1))}</button>`}</div>
     <nav class="route" aria-label="Bosqichlar yo‘li">${ORDER.map((u,i)=>{const us=ALL.filter(x=>stageOf(x)===i+1),p=us.reduce((s,x)=>s+prog(x),0)/us.length;return `<button class="stop ${p>=100?"full":""} ${i+1===stageOf(next)?"now":""}" style="--i:${i}" data-a="stage" data-n="${i+1}" aria-label="${i+1}-bosqich, ${Math.round(p)}% bajarilgan"><i style="--p:${p}"></i>${i+1}</button>`}).join("")}</nav>
   </div></header>
   <main class="in">${extra}
-    <div class="uhd"><h2 class="h">Unitlar</h2><p class="hint">Har bosqichda 2 ta grammatika va 1 ta lug‘at uniti bor.</p></div>
+    <div class="uhd"><h2 class="h">Unitlar</h2><p class="hint">Unit nomlari kitobdagidek, mashqlarni O‘rgan tuzgan.</p></div>
     <div class="seg" role="group" aria-label="Unitlarni saralash">${VIEWS.map(([v,n])=>`<button data-a="view" data-v="${v}">${n}</button>`).join("")}</div>
     <div id="path"></div>
     <h2 class="h">Takrorlash</h2>
@@ -346,15 +348,20 @@ function renderCourse(quiet,extra=courseTools){courseTools=extra;
 }
 
 /* ---------- unit sahifasi ---------- */
+/* boshqa kitoblardagi kabi: Dars, Mashq, Yakuniy test */
+const STEPS=u=>{const at=m=>({href:`#unit-${u}/${m}`,m}),g=isG(u);return[
+  {k:"dars",items:(g?[["learn","Tushuntirish"],["list","Qisqacha"]]:[["learn","Tushuntirish"],["card","Kartochka"],["list","Ro‘yxat"]]).map(([m,n])=>({...at(m),n}))},
+  {k:"mashq",items:(g?[["ex","Mashqlar"]]:[["ex","Mashqlar"],["test","Tez test"],["write","Yozish"],["match","Juftlash"]]).map(([m,n])=>({...at(m),n}))},
+  {k:"test",items:[{...at("ex/exam"),n:"Yakuniy test"}]}]};
 function renderUnit(){
   const all=unit==="all"||unit==="gram",g=isG(unit),i=ALL.indexOf(unit),prev=ALL[i-1],nxt=ALL[i+1];
-  app.innerHTML=`<header class="uhead u" style="--h:${hue(unit)}"><div class="in">
-    <div class="nav"><a class="btn" href="${COURSE}">← Unitlar</a><div>${soundBtn()}${!all&&prev?`<a class="btn" href="#unit-${prev}" aria-label="Oldingi unit">‹ ${prev}</a>`:""}${!all&&nxt?`<a class="btn" href="#unit-${nxt}" aria-label="Keyingi unit">${nxt} ›</a>`:""}</div></div>
-    <div class="title">${icon(unit)}<div><h1 class="${g&&!all?"long":""}">${nameOf(unit)}</h1><p>${all?(g?"28 ta grammatika mavzusi":"Barcha lug‘at unitlari"):`Unit ${unit} · ${uzOf(unit)}`}</p></div></div>
+  app.innerHTML=`<header class="uhead u ${all?"":"pic"}" style="--h:${hue(unit)}"><div class="in">
+    <div class="nav"><a class="btn" href="${COURSE}">← Unitlar</a><div>${soundBtn()}${!all&&prev?`<a class="btn" href="#unit-${prev}" aria-label="Oldingi: ${unitName(prev)}">‹</a>`:""}${!all&&nxt?`<a class="btn" href="#unit-${nxt}" aria-label="Keyingi: ${unitName(nxt)}">›</a>`:""}</div></div>
+    <div class="title">${all?icon(unit):COVERS.img("destination-b1","Destination B1")}<div><h1 class="${unitName(unit).length>22?"long":""}">${unitName(unit)}</h1><p>Destination B1 · ${all?(g?"28 ta grammatika mavzusi":"barcha lug‘at unitlari"):uzOf(unit)}</p></div></div>
     <div class="info"><span class="meter"><i id="um"></i></span><span id="uc"></span></div>
   </div></header>
   <main class="in u" style="--h:${hue(unit)}">
-    <div class="tabs ${g?"few":""}" role="group" aria-label="Mashq turi" ${unit==="gram"?"hidden":""}>${(g?[["learn","Dars"],["ex","Mashqlar"],["list","Qisqacha"]]:[["learn","Dars"],["card","Kartochka"],["ex","Mashqlar"],["test","Test"],["write","Yozish"],["match","Juftlash"],["list","Ro‘yxat"]]).map(([m,n])=>`<button data-a="mode" data-m="${m}">${n}</button>`).join("")}</div>
+    ${unit==="gram"?"":COURSE_UI.steps(STEPS(unit),"")}
     <div class="chips" id="chips"></div>
     <section id="view"></section>
   </main>`;
@@ -375,9 +382,7 @@ function chips(){
 function renderView(){
   clearTimeout(timer);clearInterval(clock);head();chips();
   $("view").className=S.mode==="learn"?"wide":"";
-  const tabs=document.querySelector(".tabs");
-  tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
-  const on=tabs.querySelector('[aria-pressed="true"]');if(on)tabs.scrollLeft=on.offsetLeft-tabs.clientWidth/2+on.clientWidth/2;
+  if(unit!=="gram")COURSE_UI.mark(S.mode==="ex"&&X&&X.route==="exam"?"ex/exam":S.mode);
   (isG(unit)?{learn:renderGram,ex:renderEx,list:renderSheet}:{learn:renderLearn,card:renderCard,ex:renderEx,test:renderTest,write:renderWrite,match:renderMatch,list:renderList})[S.mode]();
 }
 const tag=w=>`<span class="tag">Unit ${w.u} · ${CATS[w.c]}</span>`;
@@ -570,7 +575,7 @@ function startEx(kind,again){
   const units=groupOf(unit),ext=extOf(unit),many=units.length>1;
   if(!again){session([],"","",kind);X.route=kind;openDraft()}
   const old=!again&&X&&X.restored?X:null;let items,title,note="";
-  if(kind==="exam"){items=old?old.items:ext.flatMap(([k])=>freshItems(units,k,5));title="Imtihon";note=items.length+" ta savol. Maslahat yo‘q, vaqt hisoblanadi."}
+  if(kind==="exam"){items=old?old.items:ext.flatMap(([k])=>freshItems(units,k,5));title="Yakuniy test";note=items.length+" ta savol. Maslahat yo‘q, vaqt hisoblanadi."}
   else{const e=ext.find(x=>x[0]===kind);items=old?old.items:freshItems(units,kind,many?12:10);title=e[2]+". "+e[3];note=e[4]}
   if(old){old.title=title;old.note=note;X=old}else{session(items,title,note,kind);X.route=kind}
 }
@@ -584,7 +589,7 @@ function renderEx(){
     view.innerHTML=`<p class="hint">${many?"Turli unitlardan aralash savollar.":"Har safar yangi savollar chiqadi."} Hammasini bajaring, keyin “Tekshirish” tugmasini bosing.</p><div class="exmenu">${ext.map(([k,,L,name,desc],i)=>{
       const best=many?null:S.best["x"+unit+k],n=many?12:10;
       return `<button class="excard" style="--i:${i}" data-a="start" data-k="${k}"><span class="letter">${L}</span><span class="what"><b>${name}</b><small>${desc}</small></span><span class="exbest ${best>=80?"great":""}">${dr[unit+"/"+k]?"Davom etish":best!=null?best+"%":n+" ta"}</span></button>`}).join("")}
-      <button class="excard exam" style="--i:5" data-a="start" data-k="exam"><span class="letter">Im</span><span class="what"><b>Imtihon</b><small>Hamma turdan ${5*ext.length} ta aralash savol, vaqt bilan</small></span><span class="exbest">${!many&&S.best["x"+unit+"exam"]!=null?S.best["x"+unit+"exam"]+"%":5*ext.length+" ta"}</span></button></div>`;
+      <button class="excard exam" style="--i:5" data-a="start" data-k="exam"><span class="letter">Yt</span><span class="what"><b>Yakuniy test</b><small>Hamma turdan ${5*ext.length} ta aralash savol, vaqt bilan</small></span><span class="exbest">${!many&&S.best["x"+unit+"exam"]!=null?S.best["x"+unit+"exam"]+"%":5*ext.length+" ta"}</span></button></div>`;
     return}
   sheet(view);
 }
